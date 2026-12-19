@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom';
 import { duration, minutes } from '../hooks.js';
-import { Frame, Initial, Rosette } from './Ornament.jsx';
-import { Tag, TrackChip } from './ui.jsx';
+import { PatternSwatch } from './Ornament.jsx';
+import { SeatBar, Tag, TrackChip } from './ui.jsx';
 
 /**
- * The day as a running order, printed like a theatre programme. Start times are engraved medallions on a
- * spine; sessions that start together sit side by side as cards, so you can see what you would choose between.
- * Gaps in the day are shown as intervals.
+ * The day as a running order. Start times run down a spine; sessions that start together sit side by side,
+ * so you can see what you would choose between. Each card carries its session's own pattern.
  */
 export default function RunningOrder({ sessions, renderActions, flashId }) {
   const starts = [...new Set(sessions.map((s) => s.start))].sort();
@@ -23,54 +22,39 @@ export default function RunningOrder({ sessions, renderActions, flashId }) {
   return (
     <ol className="run">
       {items.map((item) => (item.gap ? (
-        <li key={`gap-${item.gap[0]}`} className="interval">
-          <span className="interval-spine" aria-hidden="true" />
-          <p><span className="interval-word">Interval</span> {item.gap[0]} to {item.gap[1]}, {duration(item.gap[0], item.gap[1])}</p>
+        <li key={`gap-${item.gap[0]}`} className="break">
+          <span className="break-spine" aria-hidden="true" />
+          <p>Break from {item.gap[0]} to {item.gap[1]}</p>
         </li>
       ) : (
         <li key={item.start} className="stop">
           <div className="stop-time">
-            <div className="medallion">
-              <Rosette variant={1} />
-              <span className="stop-clock">{item.start}</span>
-            </div>
+            <span className="stop-clock">{item.start}</span>
             {item.group.length > 1 && <span className="stop-par">{item.group.length} at once</span>}
           </div>
           <div className="stop-cards">
-            {item.group.map((s) => {
-              const left = s.room ? s.room.capacity - s.taken : 0;
-              return (
-                <article key={s.id} data-track={s.track}
-                  className={`pcard${s.cancelled ? ' cancelled' : ''}${s.id === flashId ? ' flash' : ''}${s.registered ? ' booked' : ''}`}>
-                  <Frame />
-                  <Rosette variant={0} className="pcard-rosette" />
-                  <header className="pcard-head">
-                    <TrackChip track={s.track} />
-                    <span>Until {s.end}, {duration(s.start, s.end)}</span>
-                  </header>
-                  <h3><Link to={`/sessions/${s.id}`}><Initial text={s.title} /></Link></h3>
-                  <p className="pcard-with">with {s.speaker}</p>
-                  <dl className="pcard-facts">
-                    <div><dt>Room</dt><dd>{s.room?.name}</dd></div>
-                    <div><dt>Seats left</dt><dd>{s.cancelled ? 'None' : left > 0 ? `${left} of ${s.room?.capacity}` : 'Full'}</dd></div>
-                    <div className="wide"><dt>Organised by</dt><dd>{s.owner?.name}</dd></div>
-                  </dl>
-                  {!s.cancelled && s.room && (
-                    <div className={`pcard-fill${s.full ? ' full' : ''}`} aria-hidden="true">
-                      <i style={{ '--w': `${Math.min(100, (s.taken / s.room.capacity) * 100)}%` }} />
-                    </div>
-                  )}
-                  {(s.cancelled || s.mine || s.registered) && (
+            {item.group.map((s) => (
+              <article key={s.id} data-track={s.track}
+                className={`scard${s.cancelled ? ' cancelled' : ''}${s.id === flashId ? ' flash' : ''}${s.registered ? ' booked' : ''}`}>
+                <PatternSwatch seed={s.id} className="scard-swatch" />
+                <div className="scard-body">
+                  <p className="scard-meta"><TrackChip track={s.track} /><span>Until {s.end}, {duration(s.start, s.end)}</span></p>
+                  <h3><Link to={`/sessions/${s.id}`}>{s.title}</Link></h3>
+                  <p className="scard-who">{s.speaker} in {s.room?.name}</p>
+                  {(s.cancelled || s.full || s.mine || s.registered) && (
                     <p className="tags">
                       {s.cancelled && <Tag tone="warn">Cancelled</Tag>}
+                      {!s.cancelled && s.full && <Tag tone="warn">Full</Tag>}
                       {s.mine && <Tag tone="mine">Yours</Tag>}
                       {s.registered && <Tag tone="booked">{s.mySeatLabel ? `Your seat ${s.mySeatLabel}` : 'Booked'}</Tag>}
                     </p>
                   )}
+                  {!s.cancelled && s.room && <SeatBar taken={s.taken} capacity={s.room.capacity} />}
+                  <p className="scard-owner">Organised by {s.owner?.name}</p>
                   {renderActions && <div className="actions">{renderActions(s)}</div>}
-                </article>
-              );
-            })}
+                </div>
+              </article>
+            ))}
           </div>
         </li>
       )))}

@@ -14,7 +14,8 @@ This is the same application as Assignments 1 and 2, rebuilt with React, Express
 
 ## What it does
 
-- **Running order.** The programme is set like a printed theatre programme. Each day has its start times as engraved medallions on a spine, sessions as engraved cards, and gaps shown as intervals. Sessions that start together sit side by side, so you can see what you would have to choose between. A **room board** view shows rooms as columns and time running down, like the board outside a lecture hall. Organisers can click an empty half hour on it to propose a session in that room and time.
+- **Running order.** One day at a time, with start times running down a spine and breaks labelled. Sessions that start together sit side by side, so you can see what you would have to choose between.
+- **A pattern for every session.** Each session card carries its own geometric pattern from Middle Eastern, South Asian or Central Asian craft (khatam and zellige stars, Mughal jali, Sindhi ajrak, suzani rosettes, ikat diamonds). It is picked from the session id, so a session always keeps the same pattern and it appears again on the session page. A **room board** view shows rooms as columns and time running down, like the board outside a lecture hall. Organisers can click an empty half hour on it to propose a session in that room and time.
 - **Search and filters.** The filters read as a sentence ("Showing every track in every room, with free seats only") plus a search box for titles and speakers. Filtering runs on the server. Filters, the chosen view and day are remembered in localStorage, the only thing the app keeps in the browser.
 - **Seat map (new feature).** Every session page shows its room as a small theatre, with a curtained stage, rows of chairs, a carpeted aisle, and the auditorium curving around the stage. The booking panel is a ticket stub that shows the seat you picked. Attendees pick a free seat and book it, or move to another seat later. Arrow keys move between seats. The server stops two people from taking the same seat.
 - **Tickets (new feature).** My schedule shows each booking as an engraved admission ticket with the seat on it, and one button adds them all to your calendar (.ics). The engraved patterns are generated from spirograph and sine curves and take the colour of the track.
@@ -128,7 +129,8 @@ assignment-3/
       hooks.js           useApi, useStoredState, useDebounced, times
       calendar.js        .ics calendar and .csv attendee files, built in the browser
       seats.js           seat numbers to labels like C4
-      guilloche.js       the engraved patterns (spirograph and sine curves)
+      guilloche.js       the engraved ticket patterns (spirograph and sine curves)
+      patterns.js        the six regional patterns and how a session gets its own
       components/        RunningOrder, Board, SeatMap, Ticket, Ornament, Select, SessionCard, SessionForm,
                          SessionActions, ConfirmDialog, Toast, Layout, ui
       pages/             Programme, Session, SessionEditor, MySessions, Schedule, Review, Summary, Login, Signup
