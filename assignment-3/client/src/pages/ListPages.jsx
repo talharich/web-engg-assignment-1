@@ -1,82 +1,113 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { useApi, DAY_NAME } from '../hooks.js';
+import { useApi, DAY_NAME, DAY_SHORT, duration } from '../hooks.js';
+import { toICS, download } from '../calendar.js';
 import { useConfirm } from '../components/ConfirmDialog.jsx';
+import { useToast } from '../components/Toast.jsx';
 import SessionCard, { SessionList } from '../components/SessionCard.jsx';
 import { ManageActions, AttendActions } from '../components/SessionActions.jsx';
-import { Alert, Empty, ErrorState, Loading, PageHead } from '../components/ui.jsx';
+import { Empty, ErrorState, Loading, PageHead, TrackChip } from '../components/ui.jsx';
 
-/** Shared shell: loading, error and empty states around a list of session cards. */
-function SessionsView({ state, emptyText, renderCard }) {
+/** Loading, error and empty states around a list. */
+function Guard({ state, empty, children }) {
   const { data, error, reload } = state;
   if (error && !data) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return <Loading />;
-  if (!data.sessions.length) return <Empty>{emptyText}</Empty>;
-  return <SessionList sessions={data.sessions} dayNames={DAY_NAME} renderCard={renderCard} />;
+  if (!data.sessions.length) return empty;
+  return children(data.sessions);
 }
 
-function useMessages() {
-  const location = useLocation();
-  const [message, setMessage] = useState(location.state?.flash ?? null);
-  const [flashId, setFlashId] = useState(null);
-  return { message, setMessage, flashId, setFlashId };
-}
-
-/** Organisers (and the chair): every session they own, in any status. */
+/** Organisers (and the chair): every session they own, grouped by status. */
 export function MySessionsPage() {
   const state = useApi('/sessions/mine');
   const meta = useApi('/rooms');
-  const { message, setMessage, flashId, setFlashId } = useMessages();
-  const onDone = (msg, id) => { setMessage(msg); if (msg.ok) { setFlashId(id); state.reload(); } };
+  const groups = [
+    ['Waiting for the chair', (s) => s.status === 'pending' && !s.cancelled],
+    ['Sent back to you', (s) => s.status === 'rejected' && !s.cancelled],
+    ['In the programme', (s) => s.status === 'approved' && !s.cancelled],
+    ['Cancelled', (s) => s.cancelled],
+  ];
   return (
     <>
-      <PageHead title="My sessions"><Link className="button" to="/sessions/new">Propose a session</Link></PageHead>
-      <p className="hint">Proposals marked "Awaiting review" are only visible to you and the programme chair.</p>
-      <Alert message={message} />
-      <SessionsView state={state} emptyText="You have not proposed any sessions yet."
-        renderCard={(s, i) => (
-          <SessionCard key={s.id} session={s} index={i} showStatus flash={s.id === flashId}>
-            <ManageActions session={s} rooms={meta.data?.rooms} onDone={onDone} />
-          </SessionCard>
-        )} />
+      <PageHead title="My sessions" intro="Sessions you proposed, in every state. Proposals are only visible to you and the programme chair until they are approved.">
+        <Link className="button" to="/sessions/new">Propose a session</Link>
+      </PageHead>
+      <Guard state={state} empty={<Empty title="You have not proposed anything yet" action={<Link className="button" to="/sessions/new">Propose a session</Link>}>Pick a room and time on the timetable, or fill in the form.</Empty>}>
+        {(sessions) => groups.map(([title, match]) => {
+          const list = sessions.filter(match);
+          if (!list.length) return null;
+          return (
+            <section key={title} className="status-group" aria-label={title}>
+              <h2>{title} <span className="muted">{list.length}</span></h2>
+              <ul className="sessions">
+                {list.map((s) => (
+                  <SessionCard key={s.id} session={s} showStatus>
+                    <ManageActions session={s} rooms={meta.data?.rooms} onChanged={state.reload} />
+                  </SessionCard>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </Guard>
     </>
   );
 }
 
-/** Any signed-in user: the sessions they registered for. */
+/** Any signed-in user: the sessions they booked, as admission tickets. */
 export function SchedulePage() {
   const state = useApi('/me/registrations');
-  const { message, setMessage } = useMessages();
-  const onDone = (msg) => { setMessage(msg); if (msg.ok) state.reload(); };
   return (
     <>
-      <PageHead title="My schedule" />
-      <Alert message={message} />
-      <SessionsView state={state}
-        emptyText={<>You are not registered for any sessions yet. <Link to="/">Browse the programme</Link>.</>}
-        renderCard={(s, i) => (
-          <SessionCard key={s.id} session={s} index={i}>
-            <AttendActions session={s} onDone={onDone} />
-          </SessionCard>
-        )} />
+      <PageHead title="My schedule" intro="Your booked sessions. Show the ticket at the door, or add them all to your calendar.">
+        {state.data?.sessions.length > 0 && (
+          <button type="button" className="quiet" onClick={() => download('my-conference-schedule.ics', toICS(state.data.sessions), 'text/calendar;charset=utf-8')}>
+            Add all to calendar
+          </button>
+        )}
+      </PageHead>
+      <Guard state={state} empty={<Empty title="No bookings yet" action={<Link className="button" to="/">Browse the programme</Link>}>Register for a session and its ticket appears here.</Empty>}>
+        {(sessions) => (
+          <ol className="tickets">
+            {sessions.map((s) => (
+              <li key={s.id} className={`ticket${s.cancelled ? ' cancelled' : ''}`} data-track={s.track}>
+                <div className="ticket-stub">
+                  <span className="t-day">{DAY_SHORT[s.day]}</span>
+                  <span className="t-time">{s.start}</span>
+                  <span className="t-len">{duration(s.start, s.end)}</span>
+                </div>
+                <div className="ticket-body">
+                  <TrackChip track={s.track} />
+                  <h2><Link to={`/sessions/${s.id}`}>{s.title}</Link></h2>
+                  <p>{s.speaker}</p>
+                  <p className="t-room">{s.cancelled ? 'This session was cancelled' : `${s.room?.name}, ${s.start} to ${s.end}`}</p>
+                  <div className="actions">
+                    <AttendActions session={s} onChanged={state.reload} />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Guard>
     </>
   );
 }
 
-/** Programme chair: approve or reject organisers' proposals. */
+/** Programme chair: approve or send back organisers' proposals. */
 export function ReviewPage() {
   const state = useApi('/sessions/pending');
   const confirm = useConfirm();
+  const toast = useToast();
   const [busy, setBusy] = useState(null);
-  const { message, setMessage } = useMessages();
 
   async function decide(s, decision) {
     let note = '';
     if (decision === 'reject') {
       const answer = await confirm({
-        title: 'Reject this proposal?', text: `Tell the organiser why "${s.title}" was not accepted. They can edit it and send it again.`,
-        askNote: 'Reason for the organiser', okLabel: 'Reject proposal',
+        title: 'Send this proposal back?', text: `Tell the organiser why "${s.title}" was not accepted. They can edit it and send it again.`,
+        askNote: 'Note for the organiser', okLabel: 'Send back',
       });
       if (!answer.ok) return;
       note = answer.note;
@@ -84,10 +115,10 @@ export function ReviewPage() {
     setBusy(s.id);
     try {
       const res = await api(`/sessions/${s.id}/review`, { method: 'PATCH', body: { decision, note } });
-      setMessage({ ok: true, text: res.message });
+      toast({ ok: true, text: res.message });
       state.reload();
     } catch (err) {
-      setMessage({ ok: false, text: err.message });
+      toast({ ok: false, text: err.message });
     } finally {
       setBusy(null);
     }
@@ -95,18 +126,20 @@ export function ReviewPage() {
 
   return (
     <>
-      <PageHead title="Review queue" />
-      <p className="hint">Approving runs the room and speaker clash checks again, in case the slot was taken after the proposal was sent.</p>
-      <Alert message={message} />
-      <SessionsView state={state} emptyText="Nothing to review. New proposals from organisers will appear here."
-        renderCard={(s, i) => (
-          <SessionCard key={s.id} session={s} index={i}>
-            <button type="button" className="small" disabled={busy === s.id} onClick={() => decide(s, 'approve')}>
-              {busy === s.id ? 'Saving...' : 'Approve'}
-            </button>
-            <button type="button" className="small ghost" disabled={busy === s.id} onClick={() => decide(s, 'reject')}>Reject</button>
-          </SessionCard>
-        )} />
+      <PageHead title="Review queue" intro="Approving checks the room and speaker again, in case the slot was taken after the proposal was sent." />
+      <Guard state={state} empty={<Empty title="Nothing to review">New proposals from organisers will wait here.</Empty>}>
+        {(sessions) => (
+          <SessionList sessions={sessions} dayNames={DAY_NAME} renderCard={(s) => (
+            <SessionCard key={s.id} session={s}>
+              <p className="proposed-by">Proposed by {s.owner?.name}</p>
+              <button type="button" className="small" disabled={busy === s.id} onClick={() => decide(s, 'approve')}>
+                {busy === s.id ? 'Saving...' : 'Approve'}
+              </button>
+              <button type="button" className="small ghost" disabled={busy === s.id} onClick={() => decide(s, 'reject')}>Send back</button>
+            </SessionCard>
+          )} />
+        )}
+      </Guard>
     </>
   );
 }

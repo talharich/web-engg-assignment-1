@@ -1,37 +1,42 @@
-// Small shared building blocks: form field, messages, loading/empty/error states, seat bar, tags.
+import { Link } from 'react-router-dom';
+
+// Small shared building blocks.
 
 export function Field({ id, label, error, children, hint }) {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       {children}
-      {hint && !error && <small className="hint-small">{hint}</small>}
+      {hint && !error && <small className="field-hint">{hint}</small>}
       {error && <small className="field-err" id={`${id}-err`}>{error}</small>}
     </div>
   );
 }
 
-/** Success or problem message. Pass null to show nothing. */
-export function Alert({ message, tabIndex }) {
-  if (!message) return <p className="msg" role="status" tabIndex={tabIndex} />;
-  return (
-    <p className={`msg ${message.ok ? 'ok' : 'error'}`} role={message.ok ? 'status' : 'alert'} tabIndex={tabIndex}>
-      {message.text}
-    </p>
-  );
+/** A form-level problem message under the submit button. */
+export function Alert({ message }) {
+  if (!message) return null;
+  return <p className={`msg ${message.ok ? 'ok' : 'error'}`} role={message.ok ? 'status' : 'alert'}>{message.text}</p>;
 }
 
 export function Loading({ label = 'Loading...', rows = 3 }) {
   return (
-    <div aria-busy="true">
-      <p className="state loading" role="status"><span className="spinner" aria-hidden="true" />{label}</p>
+    <div className="loading" aria-busy="true">
+      <p className="state" role="status"><span className="spinner" aria-hidden="true" />{label}</p>
       {Array.from({ length: rows }, (_, i) => <div key={i} className="skeleton" aria-hidden="true" />)}
     </div>
   );
 }
 
-export function Empty({ children }) {
-  return <p className="empty">{children}</p>;
+/** An empty list, with the next thing to do. */
+export function Empty({ title, children, action }) {
+  return (
+    <div className="empty">
+      {title && <p className="empty-title">{title}</p>}
+      {children && <p>{children}</p>}
+      {action}
+    </div>
+  );
 }
 
 export function ErrorState({ error, onRetry }) {
@@ -43,11 +48,11 @@ export function ErrorState({ error, onRetry }) {
   );
 }
 
-export function SeatBar({ taken, capacity }) {
+export function SeatBar({ taken, capacity, large }) {
   const full = taken >= capacity;
   return (
-    <div className="seat-col">
-      <p className="seats"><strong>{taken}</strong> of {capacity} seats taken</p>
+    <div className={`seats${large ? ' large' : ''}`}>
+      <p><strong>{taken}</strong> of {capacity} seats taken</p>
       <div className={full ? 'bar full' : 'bar'} aria-hidden="true">
         <i style={{ '--w': `${Math.min(100, (taken / capacity) * 100)}%` }} />
       </div>
@@ -59,11 +64,30 @@ export function Tag({ children, tone = '' }) {
   return <span className={`tag ${tone}`}>{children}</span>;
 }
 
-export function PageHead({ title, children }) {
+/** Track name in its colour. The colour repeats on cards, the timetable and the summary. */
+export function TrackChip({ track }) {
+  return <span className="track-chip" data-track={track}>{track}</span>;
+}
+
+export function PageHead({ title, intro, children }) {
   return (
-    <div className="page-head">
-      <h2>{title}</h2>
+    <header className="page-head">
+      <div>
+        <h1>{title}</h1>
+        {intro && <p className="intro">{intro}</p>}
+      </div>
       {children && <div className="page-head-actions">{children}</div>}
+    </header>
+  );
+}
+
+export function NotFound() {
+  return (
+    <div className="not-found">
+      <p className="big-404" aria-hidden="true">404</p>
+      <h1>No such page</h1>
+      <p>The address may be mistyped, or the session was deleted.</p>
+      <Link className="button" to="/">Back to the programme</Link>
     </div>
   );
 }

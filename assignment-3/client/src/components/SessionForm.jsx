@@ -7,7 +7,8 @@ const EMPTY = { title: '', speaker: '', track: '', room: '', day: 1, expected: '
 
 /** Create / edit form for a session. onSubmit(values) must return a promise; field errors come from the server. */
 export default function SessionForm({ initial, rooms, tracks, submitLabel, busyLabel, onSubmit, onCancel }) {
-  const [values, setValues] = useState({ ...EMPTY, track: tracks[0], room: rooms[0]?.id ?? '', ...initial });
+  const given = Object.fromEntries(Object.entries(initial ?? {}).filter(([, v]) => v !== undefined && v !== null));
+  const [values, setValues] = useState({ ...EMPTY, track: tracks[0], room: rooms[0]?.id ?? '', ...given });
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -42,7 +43,7 @@ export default function SessionForm({ initial, rooms, tracks, submitLabel, busyL
 
   const ends = TIMES.filter((t) => !values.start || t > values.start);
   return (
-    <form onSubmit={submit} noValidate={false}>
+    <form className="session-form" onSubmit={submit}>
       <Field id="title" label="Session title" error={errors.title}>
         <input {...input('title')} required minLength={5} maxLength={80} />
       </Field>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { Alert, Field, PageHead } from '../components/ui.jsx';
+import { useToast } from '../components/Toast.jsx';
 
 function useForm(initial) {
   const [values, setValues] = useState(initial);
@@ -38,7 +39,7 @@ export function LoginPage() {
   return (
     <div className="narrow">
       <PageHead title="Sign in" />
-      <section className="panel">
+      <div className="auth-card">
         <form onSubmit={(e) => { e.preventDefault(); f.run(async () => { await login(f.values.email, f.values.password); navigate(from, { replace: true }); }); }}>
           <Field id="email" label="Email" error={f.errors.email}>
             <input {...f.bind('email')} type="email" required autoComplete="email" maxLength={120} />
@@ -49,7 +50,7 @@ export function LoginPage() {
           <button type="submit" disabled={f.busy}>{f.busy ? 'Signing in...' : 'Sign in'}</button>
           <Alert message={f.message} />
         </form>
-      </section>
+      </div>
       <p className="hint">New here? <Link to="/signup">Create an attendee account</Link>. Organiser accounts are set up by the programme chair.</p>
     </div>
   );
@@ -58,14 +59,15 @@ export function LoginPage() {
 export function SignupPage() {
   const { user, signup } = useAuth();
   const navigate = useNavigate();
+  const toast = useToast();
   const f = useForm({ name: '', email: '', password: '' });
   if (user) return <Navigate to="/" replace />;
 
   return (
     <div className="narrow">
-      <PageHead title="Create an attendee account" />
-      <section className="panel">
-        <form onSubmit={(e) => { e.preventDefault(); f.run(async () => { await signup(f.values); navigate('/', { state: { flash: { ok: true, text: 'Account created. You can now register for sessions.' } } }); }); }}>
+      <PageHead title="Create an account" intro="Attendee accounts can register for sessions and keep a personal schedule." />
+      <div className="auth-card">
+        <form onSubmit={(e) => { e.preventDefault(); f.run(async () => { await signup(f.values); toast({ ok: true, text: 'Account created. You can now register for sessions.' }); navigate('/'); }); }}>
           <Field id="name" label="Full name" error={f.errors.name}>
             <input {...f.bind('name')} required minLength={3} maxLength={60} autoComplete="name" />
           </Field>
@@ -78,7 +80,7 @@ export function SignupPage() {
           <button type="submit" disabled={f.busy}>{f.busy ? 'Creating account...' : 'Create account'}</button>
           <Alert message={f.message} />
         </form>
-      </section>
+      </div>
       <p className="hint">Already registered? <Link to="/login">Sign in</Link>.</p>
     </div>
   );

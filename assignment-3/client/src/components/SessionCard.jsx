@@ -1,23 +1,27 @@
-import { SeatBar, Tag } from './ui.jsx';
+import { Link } from 'react-router-dom';
+import { SeatBar, Tag, TrackChip } from './ui.jsx';
 
-const STATUS_TONE = { pending: 'pending', rejected: 'warn' };
-
-/** One session in a list. Buttons are passed in as children, so every page reuses the same card. */
-export default function SessionCard({ session: s, flash, showStatus, children, index = 0 }) {
+/** One session in a list. Buttons come in as children so every page reuses the same row. */
+export default function SessionCard({ session: s, flash, showStatus, children }) {
   return (
-    <li className={`session${s.cancelled ? ' cancelled' : ''}${flash ? ' flash' : ''}`} data-id={s.id} style={{ '--i': index }}>
-      <div className="time">{s.start}<small>to {s.end}</small></div>
+    <li className={`session${s.cancelled ? ' cancelled' : ''}${flash ? ' flash' : ''}`} data-track={s.track} data-id={s.id}>
+      <div className="time">
+        <span className="time-start">{s.start}</span>
+        <span className="time-end">to {s.end}</span>
+      </div>
       <div className="body">
-        <h4>{s.title}</h4>
-        <p className="meta">
-          {s.speaker} in {s.room?.name} <Tag>{s.track}</Tag>
-          {showStatus && s.status !== 'approved' && <Tag tone={STATUS_TONE[s.status]}>{s.status === 'pending' ? 'Awaiting review' : 'Rejected'}</Tag>}
-          {s.cancelled ? <Tag tone="warn">Cancelled</Tag> : s.full && <Tag tone="warn">Full</Tag>}
+        <h3><Link to={`/sessions/${s.id}`}>{s.title}</Link></h3>
+        <p className="meta">{s.speaker}, {s.room?.name}</p>
+        <p className="tags">
+          <TrackChip track={s.track} />
+          {showStatus && s.status === 'pending' && <Tag tone="pending">Awaiting review</Tag>}
+          {showStatus && s.status === 'rejected' && <Tag tone="warn">Sent back</Tag>}
+          {s.cancelled && <Tag tone="warn">Cancelled</Tag>}
+          {!s.cancelled && s.full && <Tag tone="warn">Full</Tag>}
           {s.mine && <Tag tone="mine">Yours</Tag>}
           {s.registered && <Tag tone="booked">Booked</Tag>}
         </p>
-        <p className="owner">Organised by {s.owner?.name}</p>
-        {showStatus && s.status === 'rejected' && s.reviewNote && <p className="review-note">Chair&apos;s note: {s.reviewNote}</p>}
+        {showStatus && s.status === 'rejected' && s.reviewNote && <p className="review-note">Chair&apos;s note. {s.reviewNote}</p>}
         {children && <div className="actions">{children}</div>}
       </div>
       {!s.cancelled && s.room && <SeatBar taken={s.taken} capacity={s.room.capacity} />}
@@ -31,8 +35,8 @@ export function SessionList({ sessions, renderCard, dayNames }) {
     const items = sessions.filter((s) => s.day === d);
     if (!items.length) return null;
     return (
-      <section className="day-group" key={d}>
-        <h3>{dayNames[d][0]}<span>{dayNames[d][1]}</span></h3>
+      <section className="day-group" key={d} aria-labelledby={`day-${d}`}>
+        <h2 id={`day-${d}`}><span className="day-num">{dayNames[d][0]}</span>{dayNames[d][1]}</h2>
         <ul className="sessions">{items.map((s, i) => renderCard(s, i))}</ul>
       </section>
     );

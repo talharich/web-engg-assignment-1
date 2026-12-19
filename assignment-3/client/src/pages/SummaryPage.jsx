@@ -1,83 +1,101 @@
-import { useApi } from '../hooks.js';
-import { ErrorState, Loading, PageHead } from '../components/ui.jsx';
+import { Link } from 'react-router-dom';
+import { useApi, DAY_SHORT, minutes } from '../hooks.js';
+import { ErrorState, Loading, PageHead, TrackChip } from '../components/ui.jsx';
 
-function Meter({ percent, label }) {
+const DAY_START = 480, DAY_LEN = 600;   // 08:00, ten hours
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+function Meter({ percent, label, track }) {
   return (
-    <div className="meter" role="img" aria-label={label}>
+    <span className="meter" role="img" aria-label={label} data-track={track}>
       <i className={percent >= 100 ? 'full' : ''} style={{ '--w': `${Math.min(100, percent)}%` }} />
-      <span>{percent}%</span>
-    </div>
+    </span>
   );
 }
 
-/** Summary view: how full each room is per day, seats per track, and the fullest sessions. */
+/** A room's day drawn as a strip from 08:00 to 18:00, with each booked session as a block. */
+function DayStrip({ sessions }) {
+  return (
+    <span className="strip" aria-hidden="true">
+      {sessions.map((s) => (
+        <i key={s.id} data-track={s.track} title={`${s.start} to ${s.end} ${s.title}`}
+          style={{ left: `${((minutes(s.start) - DAY_START) / DAY_LEN) * 100}%`, width: `${((minutes(s.end) - minutes(s.start)) / DAY_LEN) * 100}%` }} />
+      ))}
+    </span>
+  );
+}
+
+/** Summary view: how the programme fills up, worked out on the server. */
 export default function SummaryPage() {
-  const { data, error, reload } = useApi('/stats');
-  if (error && !data) return <ErrorState error={error} onRetry={reload} />;
-  if (!data) return <Loading label="Working out the summary..." rows={2} />;
-  const { totals, roomUse, tracks, fullest } = data;
+  const stats = useApi('/stats');
+  const list = useApi('/sessions');
+  if (stats.error && !stats.data) return <ErrorState error={stats.error} onRetry={stats.reload} />;
+  if (!stats.data || !list.data) return <Loading label="Working out the summary..." rows={2} />;
+  const { totals, roomUse, tracks, fullest } = stats.data;
+  const live = list.data.sessions.filter((s) => !s.cancelled);
 
   return (
     <>
-      <PageHead title="Programme summary" />
-      <dl className="totals">
-        <div><dt>Live sessions</dt><dd>{totals.sessions}</dd></div>
-        <div><dt>Seats booked</dt><dd>{totals.registrations}</dd></div>
-        <div><dt>Awaiting review</dt><dd>{totals.pending}</dd></div>
-        <div><dt>Cancelled</dt><dd>{totals.cancelled}</dd></div>
-      </dl>
+      <PageHead title="Summary" />
+      <p className="lede">
+        {plural(totals.sessions, 'session')} {totals.sessions === 1 ? 'is' : 'are'} running across {plural(totals.rooms, 'room')}, with {plural(totals.registrations, 'seat')} booked.
+        {' '}{totals.pending ? `${plural(totals.pending, 'proposal')} ${totals.pending === 1 ? 'is' : 'are'} waiting for review` : 'No proposals are waiting'}
+        {' '}and {totals.cancelled ? `${plural(totals.cancelled, 'session')} ${totals.cancelled === 1 ? 'was' : 'were'} cancelled` : 'nothing has been cancelled'}.
+      </p>
 
-      <div className="summary-grid">
-        <section className="panel">
-          <h3>Room use per day</h3>
-          <p className="hint">Share of the 08:00 to 18:00 day each room is booked.</p>
-          <table>
-            <thead><tr><th scope="col">Room</th><th scope="col">Day 1</th><th scope="col">Day 2</th></tr></thead>
-            <tbody>
-              {roomUse.map((r) => (
-                <tr key={r.room}>
-                  <th scope="row">{r.room}<small>{r.capacity} seats</small></th>
-                  {r.days.map((d) => (
-                    <td key={d.day}>
-                      <Meter percent={d.percent} label={`${r.room} day ${d.day}: ${d.percent}% booked`} />
-                      <small>{d.sessions} session{d.sessions === 1 ? '' : 's'}</small>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+      <section className="summary-block" aria-labelledby="rooms-h">
+        <h2 id="rooms-h">How full each room is</h2>
+        <p className="muted">Each strip runs from 08:00 to 18:00. Percentages are the share of that day the room is booked.</p>
+        <div className="room-strips">
+          <div className="strip-scale" aria-hidden="true"><span>08:00</span><span>13:00</span><span>18:00</span></div>
+          {roomUse.map((r) => {
+            const room = list.data.sessions.find((s) => s.room?.name === r.room)?.room;
+            return (
+              <div key={r.room} className="room-row">
+                <p className="room-name"><strong>{r.room}</strong><span>{r.capacity} seats</span></p>
+                {r.days.map((d) => (
+                  <div key={d.day} className="room-day">
+                    <span className="room-day-label">{DAY_SHORT[d.day]}</span>
+                    <DayStrip sessions={live.filter((s) => s.day === d.day && s.room?.id === room?.id)} />
+                    <span className="pct">{d.percent}%</span>
+                    <span className="sr-only">{r.room} on {DAY_SHORT[d.day]} is {d.percent}% booked with {plural(d.sessions, 'session')}.</span>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
-        <section className="panel">
-          <h3>Seats taken per track</h3>
-          <table>
+      <div className="summary-two">
+        <section className="summary-block" aria-labelledby="tracks-h">
+          <h2 id="tracks-h">Seats taken per track</h2>
+          <table className="plain">
             <thead><tr><th scope="col">Track</th><th scope="col">Sessions</th><th scope="col">Seats taken</th></tr></thead>
             <tbody>
               {tracks.map((t) => (
                 <tr key={t.track}>
-                  <th scope="row">{t.track}</th>
+                  <th scope="row"><TrackChip track={t.track} /></th>
                   <td>{t.sessions}</td>
-                  <td><Meter percent={t.percent} label={`${t.track}: ${t.taken} of ${t.seats} seats`} /><small>{t.taken} of {t.seats}</small></td>
+                  <td className="meter-cell"><Meter percent={t.percent} label={`${t.percent}%`} track={t.track} /><span>{t.taken} of {t.seats}</span></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </section>
 
-        <section className="panel span-2">
-          <h3>Fullest sessions</h3>
+        <section className="summary-block" aria-labelledby="fullest-h">
+          <h2 id="fullest-h">Closest to full</h2>
           {fullest.length ? (
             <ol className="fullest">
               {fullest.map((s) => (
                 <li key={s.id}>
-                  <span>{s.title}</span>
-                  <Meter percent={s.percent} label={`${s.title}: ${s.taken} of ${s.capacity} seats`} />
-                  <small>{s.taken} of {s.capacity}</small>
+                  <Link to={`/sessions/${s.id}`}>{s.title}</Link>
+                  <span className="meter-cell"><Meter percent={s.percent} label={`${s.percent}% full`} /><span>{s.taken} of {s.capacity}</span></span>
                 </li>
               ))}
             </ol>
-          ) : <p className="empty">No live sessions yet.</p>}
+          ) : <p className="muted">No live sessions yet.</p>}
         </section>
       </div>
     </>

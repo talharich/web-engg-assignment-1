@@ -25,7 +25,8 @@ export function useStoredState(key, initial) {
   const [value, setValue] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(key));
-      return saved && typeof saved === 'object' ? { ...initial, ...saved } : initial;
+      if (saved === null || saved === undefined) return initial;
+      return typeof initial === 'object' ? { ...initial, ...saved } : saved;
     } catch {
       return initial;
     }
@@ -47,14 +48,16 @@ export function useDebounced(value, ms = 300) {
 }
 
 export const DAY_NAME = { 1: ['Day 1', 'Thursday 12 November'], 2: ['Day 2', 'Friday 13 November'] };
+export const DAY_SHORT = { 1: 'Thu 12 Nov', 2: 'Fri 13 Nov' };
 
 // 15-minute slots from 08:00 to 18:00
 export const TIMES = Array.from({ length: 41 }, (_, i) => {
   const m = 480 + i * 15;
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 });
-const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+export const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+export const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 export function duration(a, b) {
-  const d = mins(b) - mins(a), h = Math.floor(d / 60), m = d % 60;
+  const d = minutes(b) - minutes(a), h = Math.floor(d / 60), m = d % 60;
   return [h && `${h}h`, m && `${m}m`].filter(Boolean).join(' ');
 }

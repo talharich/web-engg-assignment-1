@@ -14,13 +14,15 @@ This is the same application as Assignments 1 and 2, rebuilt with React, Express
 
 ## What it does
 
-- **Programme** with search by title or speaker and filters for track, day, room and "only sessions with free seats". The filtering runs on the server. Your track, day, room and free-seats choices are remembered in localStorage, which is the only thing the app stores in the browser.
+- **Programme** in two views. The list groups sessions by day. The **timetable** shows rooms as columns and time running down, like the board outside a lecture hall, so free slots and clashes are visible at a glance. Organisers can click an empty half hour on the timetable to propose a session in that room and time.
+- **Search and filters** by title or speaker, track, day, room and "only sessions with free seats", run on the server. Filters, the chosen view and the timetable day are remembered in localStorage, the only thing the app stores in the browser.
+- **Session page** for every talk, with the time, room, speaker, seats left, register or leave, and **Add to calendar** (an .ics file). The organiser and the chair also see the attendee list and can download it as a CSV.
 - **Accounts and roles.** Visitors can browse. Attendees create their own account and register for sessions. Organisers propose sessions and manage the ones they own. The programme chair manages every session and reviews proposals.
-- **Proposal review (new feature).** An organiser's proposal starts as "Awaiting review" and is only visible to them and the chair. The chair approves it, which runs the clash checks again, or rejects it with a note. The organiser sees the note, edits the proposal and it goes back into the queue.
-- **My schedule (new feature).** Signed-in users register and leave sessions themselves. Their personal schedule lists what they booked.
-- **Summary view.** How much of each day every room is booked, seats taken per track, and the fullest sessions, worked out on the server.
+- **Proposal review (new feature).** An organiser's proposal waits in the chair's review queue and is only visible to the two of them. The chair approves it, which runs the clash checks again, or sends it back with a note. The organiser edits it and it goes back into the queue.
+- **My schedule (new feature).** Your bookings as admission tickets, with one button to add them all to your calendar.
+- **Summary view.** A plain-language overview, each room's day drawn as a strip from 08:00 to 18:00, seats taken per track, and the sessions closest to full.
 - **Clash and capacity rules from Assignments 1 and 2**, now enforced by the API. No room or speaker double-booking, no booking over room capacity, no overlapping registrations, no duplicates.
-- **Change notifications** whenever an approved session is added, moved, edited, cancelled or removed.
+- **Change notifications** whenever an approved session is added, moved, edited, cancelled or removed, plus a short confirmation after every action you take.
 
 ## Run it locally (Windows)
 
@@ -123,8 +125,10 @@ assignment-3/
       api.js             fetch wrapper
       auth.jsx           signed-in user context
       hooks.js           useApi, useStoredState, useDebounced, times
-      components/        Select, SessionCard, SessionForm, SessionActions, ConfirmDialog, Layout, ui
-      pages/             Programme, SessionEditor, MySessions, Schedule, Review, Summary, Login, Signup
+      calendar.js        .ics calendar and .csv attendee files, built in the browser
+      components/        Board (timetable), Select, SessionCard, SessionForm, SessionActions,
+                         ConfirmDialog, Toast, Layout, ui
+      pages/             Programme, Session, SessionEditor, MySessions, Schedule, Review, Summary, Login, Signup
       styles.css         the Assignment 1 theme plus new pages
 ```
 
@@ -179,16 +183,19 @@ _Take these after `npm run seed`, with the app open at http://localhost:5173, an
 
 | File | What to show |
 |---|---|
-| `programme_chair.png` | Programme signed in as the chair, with Move, Edit and Cancel on sessions |
+| `programme_chair.png` | Programme list signed in as the chair, with Move, Edit and Cancel on sessions |
+| `timetable.png` | The Timetable view for Day 1 |
+| `session_page.png` | A session page signed in as its organiser, with the attendee list |
 | `programme_mobile.png` | Programme on a phone width (F12, then Ctrl+Shift+M) |
 | `review_queue.png` | Review queue with the Docker proposal, and the reject dialog with a note |
 | `my_sessions.png` | Omar's My sessions showing an "Awaiting review" or "Rejected" proposal with the chair's note |
-| `schedule.png` | An attendee's My schedule after registering |
+| `schedule.png` | An attendee's My schedule tickets after registering |
 | `summary.png` | The summary page |
 | `form_errors.png` | The propose form with server field errors (title of 5 spaces, Lab C12, 40 expected) |
 | `tests.png` | `npm test` passing in the terminal |
 
 ![Programme as chair](screenshots/programme_chair.png)
+![Timetable](screenshots/timetable.png)
 ![Review queue](screenshots/review_queue.png)
 ![Summary](screenshots/summary.png)
 ![Tests passing](screenshots/tests.png)
