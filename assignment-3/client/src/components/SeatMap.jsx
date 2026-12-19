@@ -6,6 +6,43 @@ import { useAuth } from '../auth.jsx';
 import { seatGrid, seatLabel } from '../seats.js';
 import { useAction } from './SessionActions.jsx';
 import { ErrorState, Loading } from './ui.jsx';
+import { Frame, Rosette } from './Ornament.jsx';
+
+/** A theatre proscenium: draped curtains, a scalloped valance and the stage floor. */
+function Proscenium({ label }) {
+  const swags = Array.from({ length: 12 }, (_, i) => `M${(40 + i * 43.3).toFixed(1)} 14 q21.65 20 43.3 0 Z`).join(' ');
+  return (
+    <svg className="proscenium" viewBox="0 0 600 130" aria-hidden="true" focusable="false">
+      <path className="arch" d="M14 130 V40 Q14 6 60 6 H540 Q586 6 586 40 V130" />
+      <rect className="backwall" x="24" y="10" width="552" height="96" />
+      <path className="curtain" d="M24 10 H112 Q90 52 104 90 Q86 100 92 126 H24 Z" />
+      <path className="curtain" d="M576 10 H488 Q510 52 496 90 Q514 100 508 126 H576 Z" />
+      <path className="fold" d="M46 12 Q40 70 48 126 M68 12 Q60 70 70 126 M90 12 Q78 60 86 92" />
+      <path className="fold" d="M554 12 Q560 70 552 126 M532 12 Q540 70 530 126 M510 12 Q522 60 514 92" />
+      <circle className="tieback" cx="101" cy="92" r="4" />
+      <circle className="tieback" cx="499" cy="92" r="4" />
+      <rect className="valance" x="24" y="6" width="552" height="9" />
+      <path className="valance" d={swags} />
+      <path className="swag-line" d={swags.replace(/ Z/g, '')} />
+      <path className="floor" d="M104 104 H496 L540 128 H60 Z" />
+      <text x="300" y="122" textAnchor="middle">{label}</text>
+    </svg>
+  );
+}
+
+/** One chair, drawn once and reused by every seat. */
+function ChairSymbol() {
+  return (
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
+      <symbol id="chair" viewBox="0 0 24 24">
+        <path className="chair-back" d="M5 13 V5 Q5 1.5 12 1.5 Q19 1.5 19 5 V13 Z" />
+        <rect className="chair-seat" x="3.5" y="12.5" width="17" height="6.5" rx="2" />
+        <rect className="chair-arm" x="1" y="10" width="3.2" height="11.5" rx="1.4" />
+        <rect className="chair-arm" x="19.8" y="10" width="3.2" height="11.5" rx="1.4" />
+      </symbol>
+    </svg>
+  );
+}
 
 /**
  * Interactive seat plan of the session's room. Attendees pick a free seat and book it,
@@ -24,7 +61,7 @@ export default function SeatMap({ session: s, onChanged }) {
   const { capacity, taken, mine } = seats.data;
   const takenSet = new Set(taken);
   const { cols, rows, aisleAfter } = seatGrid(capacity);
-  const stage = capacity > 30 ? 'Stage' : capacity > 16 ? 'Front of the room' : 'Screen';
+  const stage = capacity > 30 ? 'Stage' : capacity > 16 ? 'Lectern' : 'Screen';
   const canPick = !!user && !s.canManage && !s.cancelled;
   const free = capacity - taken.length;
   const focusable = picked ?? mine ?? Array.from({ length: capacity }, (_, i) => i + 1).find((n) => !takenSet.has(n)) ?? 1;
@@ -44,43 +81,45 @@ export default function SeatMap({ session: s, onChanged }) {
   const status = (n) => (n === mine ? 'yours' : takenSet.has(n) ? 'taken' : n === picked ? 'picked' : 'free');
   const arc = capacity > 30;   // the auditorium curves around the stage
 
-  let panel;
+  const shown = picked ?? mine;
+  let note;
+  let actions = null;
   if (!user) {
-    panel = <p>Seats are picked by attendees. <Link to="/login" state={{ from: `/sessions/${s.id}` }}>Sign in</Link> or <Link to="/signup">create an account</Link> to choose yours.</p>;
+    note = <>Seats are chosen by attendees. <Link to="/login" state={{ from: `/sessions/${s.id}` }}>Sign in</Link> or <Link to="/signup">create an account</Link> to pick yours.</>;
   } else if (s.canManage) {
-    panel = <p>You organise this session, so the plan is read-only. Filled seats are booked.</p>;
+    note = 'You organise this session, so the plan is for viewing. Dark seats are booked.';
   } else if (mine) {
-    panel = (
+    note = picked ? `Move from ${seatLabel(mine, capacity)} to ${seatLabel(picked, capacity)}?` : 'Your seat is marked in orange. Pick another free seat to move.';
+    actions = (
       <>
-        <p className="seat-now">Your seat<strong>{seatLabel(mine, capacity)}</strong></p>
-        {picked
-          ? <button type="button" disabled={!!busy} onClick={() => run('move', () => api(`/sessions/${s.id}/registrations/me`, { method: 'PATCH', body: { seat: picked } }))}>
-              {busy ? 'Moving...' : `Move to ${seatLabel(picked, capacity)}`}
-            </button>
-          : <p className="muted">Pick another free seat to move.</p>}
+        {picked && (
+          <button type="button" disabled={!!busy} onClick={() => run('move', () => api(`/sessions/${s.id}/registrations/me`, { method: 'PATCH', body: { seat: picked } }))}>
+            {busy === 'move' ? 'Moving...' : `Move to ${seatLabel(picked, capacity)}`}
+          </button>
+        )}
         <button type="button" className="quiet" disabled={!!busy}
           onClick={() => run('leave', () => api(`/sessions/${s.id}/registrations/me`, { method: 'DELETE' }), `You left "${s.title}".`)}>
-          {busy === 'leave' ? 'Leaving...' : 'Leave session'}
+          {busy === 'leave' ? 'Leaving...' : 'Give up my seat'}
         </button>
       </>
     );
   } else if (!free) {
-    panel = <p>Every seat is taken.</p>;
+    note = 'Every seat is taken.';
   } else {
-    panel = (
-      <>
-        <p className="seat-now">{picked ? <>Seat<strong>{seatLabel(picked, capacity)}</strong></> : <>Pick a seat<span className="muted">{free} free</span></>}</p>
-        <button type="button" disabled={!!busy} onClick={() => run('book', () => api(`/sessions/${s.id}/registrations`, { method: 'POST', body: picked ? { seat: picked } : {} }))}>
-          {busy ? 'Booking...' : picked ? `Book seat ${seatLabel(picked, capacity)}` : 'Book any free seat'}
-        </button>
-      </>
+    note = picked ? 'Seat held for you until you book or pick another.' : `${free} of ${capacity} seats are free. Pick one on the plan.`;
+    actions = (
+      <button type="button" disabled={!!busy} onClick={() => run('book', () => api(`/sessions/${s.id}/registrations`, { method: 'POST', body: picked ? { seat: picked } : {} }))}>
+        {busy ? 'Booking...' : picked ? `Book seat ${seatLabel(picked, capacity)}` : 'Book any free seat'}
+      </button>
     );
   }
 
   return (
     <div className="seatmap">
-      <div className="seat-plan">
-        <div className={`stage${arc ? ' arc' : ''}`}>{stage}</div>
+      <ChairSymbol />
+      <div className="theatre" data-track={s.track}>
+        <Frame />
+        <Proscenium label={stage} />
         <div role="group" aria-label={`Seats in ${seats.data.room}. ${free} of ${capacity} free.`} className="seat-rows">
           {Array.from({ length: rows }, (_, r) => (
             <div className="seat-row" key={r}>
@@ -103,6 +142,7 @@ export default function SeatMap({ session: s, onChanged }) {
                     title={label}
                     onClick={() => choose(n)} onKeyDown={(e) => onKey(e, n)}
                   >
+                    <svg aria-hidden="true" focusable="false"><use href="#chair" /></svg>
                     <span aria-hidden="true">{c + 1}</span>
                   </button>
                 );
@@ -112,13 +152,20 @@ export default function SeatMap({ session: s, onChanged }) {
           ))}
         </div>
         <ul className="seat-key" aria-label="Key">
-          <li><i className="seat free" />Free</li>
-          <li><i className="seat taken" />Taken</li>
-          {canPick && <li><i className="seat picked" />Picked</li>}
-          {mine && <li><i className="seat yours" />Yours</li>}
+          {[['free', 'Free'], ['taken', 'Taken'], canPick && ['picked', 'Picked'], mine && ['yours', 'Yours']].filter(Boolean).map(([k, t]) => (
+            <li key={k}><span className={`seat ${k}`}><svg aria-hidden="true"><use href="#chair" /></svg></span>{t}</li>
+          ))}
         </ul>
       </div>
-      <div className="seat-panel" aria-live="polite">{panel}</div>
+
+      <div className="seat-stub" data-track={s.track} aria-live="polite">
+        <Rosette variant={1} className="stub-rosette" />
+        <p className="admit">{mine && !picked ? 'Your seat' : 'Admit one'}</p>
+        <p className="stub-seat">{shown ? seatLabel(shown, capacity) : 'Any'}</p>
+        <p className="stub-room">{seats.data.room}</p>
+        <p className="stub-note">{note}</p>
+        {actions && <div className="stub-actions">{actions}</div>}
+      </div>
     </div>
   );
 }
