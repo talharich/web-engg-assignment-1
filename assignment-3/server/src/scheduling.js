@@ -55,8 +55,41 @@ export async function findSession(id, user, { allowHidden = true } = {}) {
   return s;
 }
 
+/**
+ * Seat numbers become labels like "C4": rows of 4 (up to 16 seats), 6 (up to 30) or 12, front row A.
+ * The React seat map uses the same rule (client/src/seats.js).
+ */
+export function seatLabel(n, capacity) {
+  const cols = capacity <= 16 ? 4 : capacity <= 30 ? 6 : 12;
+  return `${String.fromCharCode(65 + Math.floor((n - 1) / cols))}${((n - 1) % cols) + 1}`;
+}
+
+/** Seat numbers already taken in a session. */
+export async function takenSeats(sessionId) {
+  return (await Registration.find({ session: sessionId, seat: { $type: 'number' } }).select('seat').lean()).map((r) => r.seat);
+}
+
+/** After a move to a smaller room, people sitting beyond the last seat get the lowest free seats. */
+export async function fitSeats(sessionId, capacity) {
+  const regs = await Registration.find({ session: sessionId }).sort({ seat: 1, createdAt: 1 }).lean();
+  const kept = new Set(regs.filter((r) => r.seat && r.seat <= capacity).map((r) => r.seat));
+  let next = 1;
+  for (const r of regs.filter((x) => !x.seat || x.seat > capacity)) {
+    while (kept.has(next)) next++;
+    await Registration.updateOne({ _id: r._id }, { seat: next });
+    kept.add(next);
+  }
+}
+
+/** Map of session id to the signed-in user's seat, for the sessions given. */
+export async function mySeats(user, ids) {
+  if (!user || !ids.length) return new Map();
+  const mine = await Registration.find({ session: { $in: ids }, email: user.email }).select('session seat').lean();
+  return new Map(mine.map((r) => [String(r.session), r.seat ?? null]));
+}
+
 /** The JSON shape the React client uses. */
-export function toJSON(s, user, taken = s.taken ?? 0, myRegs = new Set()) {
+export function toJSON(s, user, taken = s.taken ?? 0, myRegs = new Map()) {
   return {
     id: String(s._id),
     title: s.title,
@@ -76,6 +109,8 @@ export function toJSON(s, user, taken = s.taken ?? 0, myRegs = new Set()) {
     mine: !!user && String(s.owner?._id) === String(user._id),
     canManage: canManage(user, s),
     registered: myRegs.has(String(s._id)),
+    mySeat: myRegs.get(String(s._id)) ?? null,
+    mySeatLabel: myRegs.get(String(s._id)) && s.room ? seatLabel(myRegs.get(String(s._id)), s.room.capacity) : null,
     updatedAt: s.updatedAt,
   };
 }
@@ -86,10 +121,6 @@ export async function listSessions(filter, user) {
     .populate('room', 'name capacity').populate('owner', 'name')
     .sort({ day: 1, start: 1, title: 1 }).lean();
   const counts = await seatCounts(rows.map((r) => r._id));
-  let myRegs = new Set();
-  if (user && rows.length) {
-    const mine = await Registration.find({ session: { $in: rows.map((r) => r._id) }, email: user.email }).select('session').lean();
-    myRegs = new Set(mine.map((r) => String(r.session)));
-  }
+  const myRegs = await mySeats(user, rows.map((r) => r._id));
   return rows.map((r) => toJSON(r, user, counts.get(String(r._id)) ?? 0, myRegs));
 }

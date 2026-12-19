@@ -48,8 +48,11 @@ const registrationSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   name: { type: String, required: true, trim: true, maxlength: 60 },
   email: { type: String, required: true, lowercase: true, trim: true, match: EMAIL },
+  seat: { type: Number, min: 1, max: 1000 },   // seat number in the room, 1 = front left
 }, { timestamps: true });
 registrationSchema.index({ session: 1, email: 1 }, { unique: true });
+// Two people can never hold the same seat, even if they click at the same moment
+registrationSchema.index({ session: 1, seat: 1 }, { unique: true, partialFilterExpression: { seat: { $type: 'number' } } });
 registrationSchema.index({ email: 1 });
 
 const noticeSchema = new mongoose.Schema({

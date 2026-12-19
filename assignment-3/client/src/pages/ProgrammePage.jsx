@@ -4,118 +4,116 @@ import { useAuth } from '../auth.jsx';
 import { useApi, useDebounced, useStoredState, DAY_NAME } from '../hooks.js';
 import Select from '../components/Select.jsx';
 import Board from '../components/Board.jsx';
-import SessionCard, { SessionList } from '../components/SessionCard.jsx';
+import RunningOrder from '../components/RunningOrder.jsx';
 import { ManageActions, AttendActions } from '../components/SessionActions.jsx';
-import { NoticesPanel } from '../components/Layout.jsx';
+import { ChangesLine } from '../components/Layout.jsx';
 import { Empty, ErrorState, Loading } from '../components/ui.jsx';
 
-const NO_FILTERS = { track: '', day: '', room: '', available: false };
+const NO_FILTERS = { track: '', room: '', available: false };
+const WEEKDAY = { 1: 'Thursday', 2: 'Friday' };
+const DATE = { 1: '12', 2: '13' };
 
 export default function ProgrammePage() {
   const { user, is } = useAuth();
   const [search, setSearch] = useState('');
-  // Remembered in localStorage: filters, list or timetable view, and the timetable day (harmless preferences)
+  // Remembered in localStorage: filters, view and day (harmless preferences, nothing personal)
   const [filters, setFilters] = useStoredState('ccs.filters', NO_FILTERS);
-  const [view, setView] = useStoredState('ccs.view', 'list');
-  const [boardDay, setBoardDay] = useStoredState('ccs.boardDay', 1);
+  const [view, setView] = useStoredState('ccs.view', 'order');
+  const [day, setDay] = useStoredState('ccs.day', 1);
   const [flashId, setFlashId] = useState(null);
   const [changes, setChanges] = useState(0);
 
   const q = useDebounced(search.trim(), 300);
-  const params = new URLSearchParams(Object.entries({ q, ...filters, available: filters.available ? 'true' : '' }).filter(([, v]) => v));
-  // user?.id in the address reloads the list after sign-in, so "Yours" and "Booked" are right
+  const params = new URLSearchParams(Object.entries({ q, track: filters.track, room: filters.room, available: filters.available ? 'true' : '' }).filter(([, v]) => v));
+  // user?.id in the address reloads the list after sign-in, so "Yours" and seats are right
   const { data, error, reload } = useApi(`/sessions?${params}&u=${user?.id ?? ''}`);
   const { data: meta } = useApi('/rooms');
 
   const setFilter = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
   const clearAll = () => { setSearch(''); setFilters(NO_FILTERS); };
-  const filtered = !!(q || filters.track || filters.day || filters.room || filters.available);
+  const filtered = !!(q || filters.track || filters.room || filters.available);
   const changed = (id) => () => { setFlashId(id); reload(); setChanges((c) => c + 1); };
-  const day = filters.day ? Number(filters.day) : boardDay;
+  const perDay = { 1: [], 2: [] };
+  data?.sessions.forEach((s) => perDay[s.day]?.push(s));
+  const today = perDay[day] ?? [];
+  const other = day === 1 ? 2 : 1;
 
   let body;
   if (error && !data) body = <ErrorState error={{ message: `Could not load the programme. ${error.message}` }} onRetry={reload} />;
   else if (!data || !meta) body = <Loading label="Loading the programme..." />;
-  else if (!data.sessions.length && view === 'list') {
-    body = filtered
-      ? <Empty title="No sessions match">Try another track or day, or <button type="button" className="link-button" onClick={clearAll}>clear all filters</button>.</Empty>
-      : <Empty title="The programme is empty" action={is('organiser', 'chair') && <Link className="button" to="/sessions/new">Propose the first session</Link>}>Sessions appear here once the programme chair approves them.</Empty>;
-  } else if (view === 'board') {
+  else if (view === 'board') body = <Board sessions={today} rooms={filters.room ? meta.rooms.filter((r) => r.id === filters.room) : meta.rooms} day={day} canPropose={is('organiser', 'chair')} />;
+  else if (!today.length) {
     body = (
-      <Board sessions={data.sessions} rooms={meta.rooms} day={day} canPropose={is('organiser', 'chair')}
-        onDayChange={(d) => { setBoardDay(d); if (filters.day) setFilter('day')(String(d)); }} />
+      <Empty
+        title={filtered ? `Nothing on ${WEEKDAY[day]} matches` : `Nothing is scheduled on ${WEEKDAY[day]} yet`}
+        action={perDay[other].length > 0
+          ? <button type="button" className="quiet" onClick={() => setDay(other)}>See {perDay[other].length} on {WEEKDAY[other]}</button>
+          : filtered && <button type="button" className="quiet" onClick={clearAll}>Clear filters</button>}
+      >
+        {filtered ? 'Try another track or room, or clear the search.' : 'Sessions appear here once the programme chair approves them.'}
+      </Empty>
     );
   } else {
     body = (
-      <SessionList sessions={data.sessions} dayNames={DAY_NAME} renderCard={(s) => (
-        <SessionCard key={s.id} session={s} flash={s.id === flashId}>
-          {s.canManage
-            ? <ManageActions session={s} rooms={meta.rooms} onChanged={changed(s.id)} />
-            : <AttendActions session={s} onChanged={changed(s.id)} />}
-        </SessionCard>
-      )} />
+      <RunningOrder sessions={today} flashId={flashId} renderActions={(s) => (s.canManage
+        ? <ManageActions session={s} rooms={meta.rooms} onChanged={changed(s.id)} />
+        : <AttendActions session={s} onChanged={changed(s.id)} />)} />
     );
   }
 
+  const options = (all, list) => [{ value: '', label: all }, ...list];
   return (
-    <div className={`programme${view === 'board' ? ' wide' : ''}`}>
-      <div className="programme-main">
-        <div className="programme-head">
+    <div className="programme">
+      <header className="prog-head">
+        <div className="prog-title">
           <h1>Programme</h1>
+          <ChangesLine refreshKey={changes} />
+        </div>
+        <div className="day-switch" role="group" aria-label="Day">
+          {[1, 2].map((d) => (
+            <button key={d} type="button" aria-pressed={day === d} onClick={() => setDay(d)}>
+              <span className="ds-num">{DATE[d]}</span>
+              <span className="ds-name">{WEEKDAY[d]}</span>
+              <span className="ds-count">{data ? `${perDay[d].length} session${perDay[d].length === 1 ? '' : 's'}` : '\u00a0'}</span>
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <form className="prog-controls" role="search" aria-label="Filter sessions" onSubmit={(e) => e.preventDefault()}>
+        <p className="sentence">
+          <span>Showing</span>
+          <Select id="f-track" label="Track" className="inline" value={filters.track} onChange={setFilter('track')}
+            options={options('every track', (meta?.tracks ?? []).map((t) => ({ value: t, label: `the ${t} track` })))} />
+          <span>in</span>
+          <Select id="f-room" label="Room" className="inline" value={filters.room} onChange={setFilter('room')}
+            options={options('every room', (meta?.rooms ?? []).map((r) => ({ value: r.id, label: r.name })))} />
+          <label className="check">
+            <input type="checkbox" checked={filters.available} onChange={(e) => setFilter('available')(e.target.checked)} />
+            with free seats only
+          </label>
+          {filtered && <button type="button" className="link-button" onClick={clearAll}>Reset</button>}
+        </p>
+        <div className="prog-tools">
+          <div className="search-box">
+            <label htmlFor="search" className="sr-only">Search titles and speakers</label>
+            <input id="search" type="search" placeholder="Search talks or speakers" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={60} />
+          </div>
           <div className="view-switch" role="group" aria-label="View">
-            <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
-            <button type="button" aria-pressed={view === 'board'} onClick={() => setView('board')}>Timetable</button>
+            <button type="button" aria-pressed={view === 'order'} onClick={() => setView('order')}>Running order</button>
+            <button type="button" aria-pressed={view === 'board'} onClick={() => setView('board')}>Room board</button>
           </div>
         </div>
+      </form>
 
-        <form className="filters" role="search" aria-label="Filter sessions" onSubmit={(e) => e.preventDefault()}>
-          <div className="field search">
-            <label htmlFor="search">Search titles and speakers</label>
-            <input id="search" type="search" placeholder="Try security or Omar" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={60} />
-          </div>
-          <div className="field">
-            <label htmlFor="f-track">Track</label>
-            <Select id="f-track" label="Track" value={filters.track} onChange={setFilter('track')}
-              options={[{ value: '', label: 'All tracks' }, ...(meta?.tracks ?? []).map((t) => ({ value: t, label: t }))]} />
-          </div>
-          <div className="field">
-            <label htmlFor="f-day">Day</label>
-            <Select id="f-day" label="Day" value={filters.day} onChange={setFilter('day')}
-              options={[{ value: '', label: 'Both days' }, { value: '1', label: 'Thu 12 Nov' }, { value: '2', label: 'Fri 13 Nov' }]} />
-          </div>
-          <div className="field">
-            <label htmlFor="f-room">Room</label>
-            <Select id="f-room" label="Room" value={filters.room} onChange={setFilter('room')}
-              options={[{ value: '', label: 'All rooms' }, ...(meta?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))]} />
-          </div>
-          <div className="filter-foot">
-            <label className="check">
-              <input type="checkbox" checked={filters.available} onChange={(e) => setFilter('available')(e.target.checked)} />
-              Only sessions with free seats
-            </label>
-            <p className="count" aria-live="polite">
-              {data && `${data.sessions.length} session${data.sessions.length === 1 ? '' : 's'}${filtered ? ' match' : ''}`}
-            </p>
-            {filtered && <button type="button" className="link-button" onClick={clearAll}>Clear filters</button>}
-          </div>
-        </form>
-
-        {body}
-      </div>
-
-      {view === 'list' && (
-        <aside className="programme-side" aria-label="Updates">
-          {!user && (
-            <section className="join">
-              <h2>Want a seat?</h2>
-              <p>Create a free attendee account to register for talks and keep your own schedule.</p>
-              <Link className="button" to="/signup">Create account</Link>
-              <p className="small-print">Already have one? <Link to="/login">Sign in</Link></p>
-            </section>
-          )}
-          <NoticesPanel refreshKey={changes} />
-        </aside>
+      {!user && (
+        <p className="join-line">
+          Booking a seat needs a free attendee account. <Link to="/signup">Create one</Link> or <Link to="/login">sign in</Link>.
+        </p>
       )}
+
+      <h2 className="sr-only">{DAY_NAME[day][1]}</h2>
+      {body}
     </div>
   );
 }

@@ -24,6 +24,18 @@ const SESSIONS = [
   ['Password Hygiene Workshop', 'Zainab Raza', 'Security', 'Room B204', 2, '10:00', '11:00', 25, 'omar', 20, 'h'],
 ];
 
+/** Spreads n guests over a room like a real audience: fuller at the front, same result every run. */
+function scatterSeats(capacity, n, salt, skip = []) {
+  let x = salt * 9301 + 49297;
+  const rand = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
+  return Array.from({ length: capacity }, (_, i) => i + 1)
+    .filter((seat) => !skip.includes(seat))
+    .map((seat) => ({ seat, score: rand() + (seat / capacity) * 0.8 }))   // lower score = earlier pick
+    .sort((a, b) => a.score - b.score)
+    .slice(0, n)
+    .map((p) => p.seat);
+}
+
 export async function seedDatabase(password) {
   if (!password || password.length < 8) throw new Error('SEED_PASSWORD must be at least 8 characters.');
   await Promise.all([User, Room, Session, Registration, Notice].map((m) => m.deleteMany({})));
@@ -48,12 +60,13 @@ export async function seedDatabase(password) {
       title, speaker, track, room: rooms[room]._id, day, start, end, expected, status: 'approved', owner: users[owner]._id,
     });
     sessions.push(s);
-    await Registration.insertMany(Array.from({ length: guests }, (_, i) => ({
-      session: s._id, name: `Guest ${i + 1}`, email: `${tag}${i + 1}@campus.edu`,
+    const seats = scatterSeats(rooms[room].capacity, guests, tag.charCodeAt(0), tag === 'a' ? [31] : []);
+    await Registration.insertMany(seats.map((seat, i) => ({
+      session: s._id, name: `Guest ${i + 1}`, email: `${tag}${i + 1}@campus.edu`, seat,
     })));
   }
   // Demo attendee is booked into "Accessible Interfaces" (Day 2, 09:30), used in the overlap test
-  await Registration.create({ session: sessions[4]._id, user: users.demo._id, name: users.demo.name, email: users.demo.email });
+  await Registration.create({ session: sessions[4]._id, user: users.demo._id, name: users.demo.name, email: users.demo.email, seat: 31 });
 
   // One proposal waiting for the chair, to show the review workflow
   await Session.create({

@@ -14,12 +14,13 @@ This is the same application as Assignments 1 and 2, rebuilt with React, Express
 
 ## What it does
 
-- **Programme** in two views. The list groups sessions by day. The **timetable** shows rooms as columns and time running down, like the board outside a lecture hall, so free slots and clashes are visible at a glance. Organisers can click an empty half hour on the timetable to propose a session in that room and time.
-- **Search and filters** by title or speaker, track, day, room and "only sessions with free seats", run on the server. Filters, the chosen view and the timetable day are remembered in localStorage, the only thing the app stores in the browser.
-- **Session page** for every talk, with the time, room, speaker, seats left, register or leave, and **Add to calendar** (an .ics file). The organiser and the chair also see the attendee list and can download it as a CSV.
-- **Accounts and roles.** Visitors can browse. Attendees create their own account and register for sessions. Organisers propose sessions and manage the ones they own. The programme chair manages every session and reviews proposals.
+- **Running order.** The programme shows one day at a time with time running down a spine. Sessions that start together sit side by side as columns, so you can see what you would have to choose between, and gaps in the day are labelled as breaks. A **room board** view shows rooms as columns and time running down, like the board outside a lecture hall. Organisers can click an empty half hour on it to propose a session in that room and time.
+- **Search and filters.** The filters read as a sentence ("Showing every track in every room, with free seats only") plus a search box for titles and speakers. Filtering runs on the server. Filters, the chosen view and day are remembered in localStorage, the only thing the app keeps in the browser.
+- **Seat map (new feature).** Every session page shows its room's seat plan, with the auditorium curving around the stage. Attendees pick a free seat and book it, or move to another seat later. Arrow keys move between seats. The server stops two people from taking the same seat.
+- **Tickets (new feature).** My schedule shows each booking as an engraved admission ticket with the seat on it, and one button adds them all to your calendar (.ics). The engraved patterns are generated from spirograph and sine curves and take the colour of the track.
+- **Session page** with the time, room, speaker, seats, the seat map and Add to calendar. The organiser and the chair also see the attendee list with seats and can download it as a CSV.
+- **Accounts and roles.** Visitors can browse. Attendees create their own account and book seats. Organisers propose sessions and manage the ones they own. The programme chair manages every session and reviews proposals.
 - **Proposal review (new feature).** An organiser's proposal waits in the chair's review queue and is only visible to the two of them. The chair approves it, which runs the clash checks again, or sends it back with a note. The organiser edits it and it goes back into the queue.
-- **My schedule (new feature).** Your bookings as admission tickets, with one button to add them all to your calendar.
 - **Summary view.** A plain-language overview, each room's day drawn as a strip from 08:00 to 18:00, seats taken per track, and the sessions closest to full.
 - **Clash and capacity rules from Assignments 1 and 2**, now enforced by the API. No room or speaker double-booking, no booking over room capacity, no overlapping registrations, no duplicates.
 - **Change notifications** whenever an approved session is added, moved, edited, cancelled or removed, plus a short confirmation after every action you take.
@@ -94,12 +95,12 @@ cd assignment-3/server
 npm test
 ```
 
-Each line is one test. A tick means it passed and a cross means it failed. The number in brackets is how long it took. The summary at the end counts tests, passes and failures. All 19 should pass.
+Each line is one test. A tick means it passed and a cross means it failed. The number in brackets is how long it took. The summary at the end counts tests, passes and failures. All 21 should pass.
 
 | Group | What is checked |
 |---|---|
-| Normal operations | List and hide pending sessions. Filter and search. Sign up with a hashed password. Register, see My schedule, leave. Organiser proposal goes to review and the chair approves it. Organiser edits own session (successful update). Owner cancels then deletes. Summary view |
-| Unauthorized and invalid | Create while signed out (401). Attendee proposes (403). Organiser edits or deletes another organiser's session (403). Organiser tries to review (403). Wrong password (401). Missing and invalid fields (422). Room double-booking (409). Overlapping and full bookings (409). Duplicate account email (409). Request from another website (403). Unknown and malformed ids (404) |
+| Normal operations | List and hide pending sessions. Filter and search. Sign up with a hashed password. Register, see My schedule, leave. Pick a seat and move to another. Organiser proposal goes to review and the chair approves it. Organiser edits own session (successful update). Owner cancels then deletes. Summary view |
+| Unauthorized and invalid | Create while signed out (401). Attendee proposes (403). Organiser edits or deletes another organiser's session (403). Organiser tries to review (403). Wrong password (401). Missing and invalid fields (422). Room double-booking (409). Overlapping and full bookings (409). Taking someone else's seat (409) or a seat outside the room (422). Duplicate account email (409). Request from another website (403). Unknown and malformed ids (404) |
 
 ## Project structure
 
@@ -126,8 +127,10 @@ assignment-3/
       auth.jsx           signed-in user context
       hooks.js           useApi, useStoredState, useDebounced, times
       calendar.js        .ics calendar and .csv attendee files, built in the browser
-      components/        Board (timetable), Select, SessionCard, SessionForm, SessionActions,
-                         ConfirmDialog, Toast, Layout, ui
+      seats.js           seat numbers to labels like C4
+      guilloche.js       the engraved ticket patterns (spirograph and sine curves)
+      components/        RunningOrder, Board, SeatMap, Ticket, Select, SessionCard, SessionForm,
+                         SessionActions, ConfirmDialog, Toast, Layout, ui
       pages/             Programme, Session, SessionEditor, MySessions, Schedule, Review, Summary, Login, Signup
       styles.css         the Assignment 1 theme plus new pages
 ```
@@ -147,7 +150,8 @@ Full reference in [server/API.md](server/API.md), with every route, who may call
 | POST | `/api/sessions` | organiser, chair |
 | PUT, PATCH, DELETE | `/api/sessions/:id` | owner or chair |
 | PATCH | `/api/sessions/:id/review` | chair |
-| POST, DELETE | `/api/sessions/:id/registrations`, `.../registrations/me` | signed in |
+| GET | `/api/sessions/:id/seats` | anyone (seat numbers only) |
+| POST, PATCH, DELETE | `/api/sessions/:id/registrations`, `.../registrations/me` | signed in |
 | GET | `/api/me/registrations`, `/api/rooms`, `/api/notices`, `/api/stats` | as listed in API.md |
 
 ## From the PHP data model to MongoDB
@@ -157,7 +161,7 @@ Full reference in [server/API.md](server/API.md), with every route, who may call
 | `users` (username, display_name, password_hash) | `users` (name, email, passwordHash, role) | Sign in by email. New `role` field (attendee, organiser, chair). Attendees can sign up |
 | `rooms` (name, capacity) | `rooms` (name, capacity) | Same fields. `id` becomes an ObjectId |
 | `sessions` (room_id, owner_id, start_time, end_time, cancelled ...) | `sessions` (room, owner, start, end, cancelled, status, reviewNote, timestamps) | Foreign keys become ObjectId references with `populate()`. New `status` and `reviewNote` for the review workflow. SQL CHECK constraints become Mongoose validators |
-| `registrations` (session_id, name, email, UNIQUE(session_id, email)) | `registrations` (session, user, name, email) with a unique index on session and email | Optional `user` reference for people who book through their account. Seeded guests keep name and email only |
+| `registrations` (session_id, name, email, UNIQUE(session_id, email)) | `registrations` (session, user, name, email, seat) with unique indexes on session and email, and on session and seat | Optional `user` reference for people who book through their account. New `seat` number for the seat map |
 | `notices` (message, created_at) | `notices` (message, createdAt) | Same, with automatic timestamps |
 | Seat counts with a correlated `COUNT(*)` subquery | One `aggregate` with `$match` and `$group` per list | Computed per request, never stored, so they cannot drift |
 | `ON DELETE CASCADE` | `Registration.deleteMany` before deleting a session | Done in the route because MongoDB has no cascades |
@@ -183,13 +187,14 @@ _Take these after `npm run seed`, with the app open at http://localhost:5173, an
 
 | File | What to show |
 |---|---|
-| `programme_chair.png` | Programme list signed in as the chair, with Move, Edit and Cancel on sessions |
-| `timetable.png` | The Timetable view for Day 1 |
+| `programme_chair.png` | The running order signed in as the chair, with Move, Edit and Cancel on sessions |
+| `timetable.png` | The Room board view for Day 1 |
+| `seat_map.png` | The seat map on a session page with a seat picked |
 | `session_page.png` | A session page signed in as its organiser, with the attendee list |
 | `programme_mobile.png` | Programme on a phone width (F12, then Ctrl+Shift+M) |
 | `review_queue.png` | Review queue with the Docker proposal, and the reject dialog with a note |
 | `my_sessions.png` | Omar's My sessions showing an "Awaiting review" or "Rejected" proposal with the chair's note |
-| `schedule.png` | An attendee's My schedule tickets after registering |
+| `schedule.png` | An attendee's tickets after booking seats |
 | `summary.png` | The summary page |
 | `form_errors.png` | The propose form with server field errors (title of 5 spaces, Lab C12, 40 expected) |
 | `tests.png` | `npm test` passing in the terminal |
