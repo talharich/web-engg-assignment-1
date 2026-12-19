@@ -11,7 +11,7 @@ export default function SessionCard({ session: s, flash, showStatus, children })
       </div>
       <div className="body">
         <h3><Link to={`/sessions/${s.id}`}>{s.title}</Link></h3>
-        <p className="meta">{s.speaker}, {s.room?.name}</p>
+        <p className="meta">{s.speaker} in {s.room?.name}</p>
         <p className="tags">
           <TrackChip track={s.track} />
           {showStatus && s.status === 'pending' && <Tag tone="pending">Awaiting review</Tag>}
@@ -19,8 +19,9 @@ export default function SessionCard({ session: s, flash, showStatus, children })
           {s.cancelled && <Tag tone="warn">Cancelled</Tag>}
           {!s.cancelled && s.full && <Tag tone="warn">Full</Tag>}
           {s.mine && <Tag tone="mine">Yours</Tag>}
-          {s.registered && <Tag tone="booked">Booked</Tag>}
+          {s.registered && <Tag tone="booked">{s.mySeatLabel ? `Seat ${s.mySeatLabel}` : 'Booked'}</Tag>}
         </p>
+        <p className="col-owner">Organised by {s.owner?.name}</p>
         {showStatus && s.status === 'rejected' && s.reviewNote && <p className="review-note">Chair&apos;s note. {s.reviewNote}</p>}
         {children && <div className="actions">{children}</div>}
       </div>

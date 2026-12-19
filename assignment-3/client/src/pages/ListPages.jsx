@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { useApi, DAY_NAME, DAY_SHORT, duration } from '../hooks.js';
-import { toICS, download } from '../calendar.js';
+import { useApi, DAY_NAME } from '../hooks.js';
+import { toICS, download, slug } from '../calendar.js';
+import Ticket from '../components/Ticket.jsx';
 import { useConfirm } from '../components/ConfirmDialog.jsx';
 import { useToast } from '../components/Toast.jsx';
 import SessionCard, { SessionList } from '../components/SessionCard.jsx';
 import { ManageActions, AttendActions } from '../components/SessionActions.jsx';
-import { Empty, ErrorState, Loading, PageHead, TrackChip } from '../components/ui.jsx';
+import { Empty, ErrorState, Loading, PageHead } from '../components/ui.jsx';
 
 /** Loading, error and empty states around a list. */
 function Guard({ state, empty, children }) {
@@ -55,36 +56,28 @@ export function MySessionsPage() {
   );
 }
 
-/** Any signed-in user: the sessions they booked, as admission tickets. */
+/** Any signed-in user: the sessions they booked, as engraved admission tickets. */
 export function SchedulePage() {
   const state = useApi('/me/registrations');
   return (
     <>
-      <PageHead title="My schedule" intro="Your booked sessions. Show the ticket at the door, or add them all to your calendar.">
+      <PageHead title="My schedule" intro="Your tickets, in the order you will need them. Open a session to change your seat.">
         {state.data?.sessions.length > 0 && (
           <button type="button" className="quiet" onClick={() => download('my-conference-schedule.ics', toICS(state.data.sessions), 'text/calendar;charset=utf-8')}>
             Add all to calendar
           </button>
         )}
       </PageHead>
-      <Guard state={state} empty={<Empty title="No bookings yet" action={<Link className="button" to="/">Browse the programme</Link>}>Register for a session and its ticket appears here.</Empty>}>
+      <Guard state={state} empty={<Empty title="No tickets yet" action={<Link className="button" to="/">Browse the programme</Link>}>Book a seat in any session and its ticket appears here.</Empty>}>
         {(sessions) => (
           <ol className="tickets">
             {sessions.map((s) => (
-              <li key={s.id} className={`ticket${s.cancelled ? ' cancelled' : ''}`} data-track={s.track}>
-                <div className="ticket-stub">
-                  <span className="t-day">{DAY_SHORT[s.day]}</span>
-                  <span className="t-time">{s.start}</span>
-                  <span className="t-len">{duration(s.start, s.end)}</span>
-                </div>
-                <div className="ticket-body">
-                  <TrackChip track={s.track} />
-                  <h2><Link to={`/sessions/${s.id}`}>{s.title}</Link></h2>
-                  <p>{s.speaker}</p>
-                  <p className="t-room">{s.cancelled ? 'This session was cancelled' : `${s.room?.name}, ${s.start} to ${s.end}`}</p>
-                  <div className="actions">
-                    <AttendActions session={s} onChanged={state.reload} />
-                  </div>
+              <li key={s.id}>
+                <Ticket session={s} />
+                <div className="ticket-actions">
+                  {!s.cancelled && <Link className="button small quiet" to={`/sessions/${s.id}#seats`}>Change seat</Link>}
+                  <button type="button" className="small quiet" onClick={() => download(`${slug(s.title)}.ics`, toICS([s]), 'text/calendar;charset=utf-8')}>Add to calendar</button>
+                  <AttendActions session={s} onChanged={state.reload} />
                 </div>
               </li>
             ))}

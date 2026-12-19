@@ -10,7 +10,7 @@ const row = (t) => 2 + (minutes(t) - FIRST) / STEP;   // row 1 is the room heade
  * Timetable board: one column per room, time running down, like the sign outside a lecture hall.
  * Organisers and the chair can click an empty half hour to propose a session there.
  */
-export default function Board({ sessions, rooms, day, onDayChange, canPropose }) {
+export default function Board({ sessions, rooms, day, canPropose }) {
   const navigate = useNavigate();
   const daySessions = sessions.filter((s) => s.day === day);
   const hours = Array.from({ length: (LAST - FIRST) / 60 }, (_, i) => FIRST + i * 60);
@@ -21,16 +21,7 @@ export default function Board({ sessions, rooms, day, onDayChange, canPropose })
 
   return (
     <div className="board">
-      <div className="board-tabs" role="tablist" aria-label="Day">
-        {[1, 2].map((d) => (
-          <button key={d} type="button" role="tab" id={`tab-${d}`} aria-selected={day === d} aria-controls="board-panel"
-            className={day === d ? 'on' : ''} onClick={() => onDayChange(d)}>
-            <span className="tab-day">{DAY_NAME[d][0]}</span> {DAY_NAME[d][1]}
-          </button>
-        ))}
-      </div>
-
-      <div className="board-scroll" id="board-panel" role="tabpanel" aria-labelledby={`tab-${day}`} tabIndex={0}>
+      <div className="board-scroll" tabIndex={0} aria-label={`Room board for ${DAY_NAME[day][1]}`}>
         <div className="board-grid" style={{ '--rooms': rooms.length }}>
           <div className="board-corner" aria-hidden="true" />
           {rooms.map((r, i) => (

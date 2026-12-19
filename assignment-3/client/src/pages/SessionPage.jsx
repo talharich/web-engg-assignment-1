@@ -1,7 +1,9 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useApi, DAY_NAME, duration } from '../hooks.js';
 import { toICS, toCSV, download, slug } from '../calendar.js';
-import { ManageActions, AttendActions } from '../components/SessionActions.jsx';
+import { ManageActions } from '../components/SessionActions.jsx';
+import SeatMap from '../components/SeatMap.jsx';
 import { ErrorState, Loading, NotFound, SeatBar, Tag, TrackChip } from '../components/ui.jsx';
 
 /** One session in full: when and where, seats, registering, and the attendee list for its organiser. */
@@ -12,6 +14,12 @@ export default function SessionPage() {
   const meta = useApi('/rooms');
   const s = data?.session;
   const people = useApi(s?.canManage ? `/sessions/${id}/registrations?n=${s.taken}` : null);
+  const { hash } = useLocation();
+  const loaded = !!s;
+  // Arriving from "Change seat" on a ticket: jump to the seat plan once the page has loaded
+  useEffect(() => {
+    if (loaded && hash === '#seats') document.getElementById('seats')?.scrollIntoView({ block: 'start' });
+  }, [loaded, hash]);
 
   if (error?.status === 404) return <NotFound />;
   if (error && !data) return <ErrorState error={error} onRetry={reload} />;
@@ -20,7 +28,7 @@ export default function SessionPage() {
   const onChanged = (action) => (action === 'delete' ? navigate(s.mine ? '/my-sessions' : '/') : reload());
   const exportPeople = () => download(
     `${slug(s.title)}-attendees.csv`,
-    toCSV([['Name', 'Email', 'Registered at'], ...people.data.registrations.map((r) => [r.name, r.email, new Date(r.registeredAt).toLocaleString()])]),
+    toCSV([['Seat', 'Name', 'Email', 'Registered at'], ...people.data.registrations.map((r) => [r.seat ?? '', r.name, r.email, new Date(r.registeredAt).toLocaleString()])]),
     'text/csv;charset=utf-8',
   );
 
@@ -41,7 +49,7 @@ export default function SessionPage() {
             {s.status === 'pending' && <Tag tone="pending">Awaiting review</Tag>}
             {s.status === 'rejected' && <Tag tone="warn">Sent back</Tag>}
             {s.cancelled && <Tag tone="warn">Cancelled</Tag>}
-            {s.registered && <Tag tone="booked">You are booked</Tag>}
+            {s.registered && <Tag tone="booked">{s.mySeatLabel ? `Seat ${s.mySeatLabel}` : 'Booked'}</Tag>}
           </p>
           <h1>{s.title}</h1>
           <p className="poster-speaker">{s.speaker}</p>
@@ -52,7 +60,7 @@ export default function SessionPage() {
             <>
               <SeatBar taken={s.taken} capacity={s.room.capacity} large />
               <div className="actions">
-                {!s.canManage && <AttendActions session={s} onChanged={onChanged} />}
+                {s.registered && <p className="booked-line">You are booked{s.mySeatLabel ? ` into seat ${s.mySeatLabel}` : ''}.</p>}
                 <button type="button" className="small quiet" onClick={() => download(`${slug(s.title)}.ics`, toICS([s]), 'text/calendar;charset=utf-8')}>
                   Add to calendar
                 </button>
@@ -61,6 +69,13 @@ export default function SessionPage() {
           )}
         </div>
       </div>
+
+      {!s.cancelled && s.status === 'approved' && (
+        <section className="poster-seats" aria-labelledby="seats-h" id="seats">
+          <h2 id="seats-h">Seats in {s.room?.name}</h2>
+          <SeatMap session={s} onChanged={reload} />
+        </section>
+      )}
 
       {s.canManage && (
         <section className="poster-manage" aria-labelledby="manage-h">
@@ -78,10 +93,10 @@ export default function SessionPage() {
               {people.data && (people.data.registrations.length ? (
                 <div className="table-wrap">
                   <table>
-                    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Registered</th></tr></thead>
+                    <thead><tr><th scope="col">Seat</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Registered</th></tr></thead>
                     <tbody>
                       {people.data.registrations.map((r) => (
-                        <tr key={r.email}><td>{r.name}</td><td>{r.email}</td><td>{new Date(r.registeredAt).toLocaleDateString([], { day: 'numeric', month: 'short' })}</td></tr>
+                        <tr key={r.email}><td>{r.seat ?? 'None'}</td><td>{r.name}</td><td>{r.email}</td><td>{new Date(r.registeredAt).toLocaleDateString([], { day: 'numeric', month: 'short' })}</td></tr>
                       ))}
                     </tbody>
                   </table>

@@ -75,6 +75,18 @@ describe('Normal operations', () => {
     assert.equal((await agent.get('/api/me/registrations')).body.sessions.length, 0);
   });
 
+  it('lets an attendee pick a seat, then move to another free seat', async () => {
+    const agent = await signedIn('talha.test@campus.edu');
+    const before = (await agent.get(`/api/sessions/${ids.password}/seats`).expect(200)).body;
+    const free = Array.from({ length: before.capacity }, (_, i) => i + 1).filter((n) => !before.taken.includes(n));
+    const booked = await agent.post(`/api/sessions/${ids.password}/registrations`).send({ seat: free[0] }).expect(201);
+    assert.equal(booked.body.seat, free[0]);
+    await agent.patch(`/api/sessions/${ids.password}/registrations/me`).send({ seat: free[1] }).expect(200);
+    const after = (await agent.get(`/api/sessions/${ids.password}/seats`).expect(200)).body;
+    assert.equal(after.mine, free[1]);
+    assert.ok(!after.taken.includes(free[0]));
+  });
+
   it('sends an organiser proposal to review, and the chair approves it', async () => {
     const omar = await signedIn('omar@campus.edu');
     const created = await omar.post('/api/sessions').send(newSession()).expect(201);
@@ -152,6 +164,14 @@ describe('Unauthorized and invalid operations', () => {
     const demo = await signedIn('demo@campus.edu');
     await demo.post(`/api/sessions/${ids.password}/registrations`).expect(409);   // overlaps Accessible Interfaces
     await demo.post(`/api/sessions/${ids.secure}/registrations`).expect(409);     // 16 of 16 seats taken
+  });
+
+  it('refuses a seat someone else already holds (409)', async () => {
+    await request(app).post('/api/auth/signup').send({ name: 'Seat Thief', email: 'seat.thief@campus.edu', password: PASSWORD }).expect(201);
+    const agent = await signedIn('seat.thief@campus.edu');
+    const { taken } = (await agent.get(`/api/sessions/${ids.keynote}/seats`).expect(200)).body;
+    await agent.post(`/api/sessions/${ids.keynote}/registrations`).send({ seat: taken[0] }).expect(409);
+    await agent.post(`/api/sessions/${ids.keynote}/registrations`).send({ seat: 999 }).expect(422);
   });
 
   it('rejects a second account with the same email (409)', async () => {

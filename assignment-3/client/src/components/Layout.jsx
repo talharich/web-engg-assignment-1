@@ -21,13 +21,13 @@ export function Layout() {
       <a className="skip" href="#main">Skip to content</a>
       <header className="masthead">
         <div className="masthead-inner">
-          <Link to="/" className="wordmark" aria-label="Campus Conference Scheduler, programme">
-            <span className="wm-line">Campus Conference</span>
-            <span className="wm-line">Scheduler</span>
-          </Link>
-          <p className="dates" aria-label="12 and 13 November 2026">
-            <span className="d">12</span><span className="d">13</span><span className="m">November 2026</span>
-          </p>
+          <div className="brand">
+            <Link to="/" className="wordmark" aria-label="Campus Conference Scheduler, programme">
+              <span className="wm-line">Campus Conference</span>
+              <span className="wm-line">Scheduler</span>
+            </Link>
+            <p className="brand-dates">Thursday 12 and Friday 13 November 2026</p>
+          </div>
           <div className="account">
             {user ? (
               <>
@@ -83,8 +83,8 @@ export function RequireRole({ roles, children }) {
   return children;
 }
 
-/** Latest change notifications, refreshed every 30 seconds and after your own changes. */
-export function NoticesPanel({ refreshKey }) {
+/** Latest change as one line; opens to show the last 15. Refreshed every 30 seconds and after your own changes. */
+export function ChangesLine({ refreshKey }) {
   const { data, error, reload } = useApi('/notices');
   const first = useRef(true);
   useEffect(() => {
@@ -97,18 +97,19 @@ export function NoticesPanel({ refreshKey }) {
   }, [reload]);
   const when = (at) => {
     const d = new Date(at);
-    const today = d.toDateString() === new Date().toDateString();
-    return today ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    return d.toDateString() === new Date().toDateString()
+      ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
   };
+  if (error) return <p className="changes-error">Could not load the latest changes. {error.message}</p>;
+  const [latest, ...older] = data?.notices ?? [];
+  if (!latest) return null;
   return (
-    <section className="notices-panel" aria-labelledby="notice-h">
-      <h2 id="notice-h">Latest changes</h2>
-      {error && <p className="msg error">Could not load changes. {error.message}</p>}
-      <ol className="notices" aria-live="polite">
-        {data?.notices.map((n) => <li key={n.id}><time dateTime={n.at}>{when(n.at)}</time><p>{n.message}</p></li>)}
-        {data && !data.notices.length && <li><p>No changes yet.</p></li>}
-      </ol>
-    </section>
+    <details className="changes" aria-live="polite">
+      <summary><span className="changes-label">Latest change, {when(latest.at)}</span> {latest.message}</summary>
+      {older.length > 0 && (
+        <ol>{older.map((n) => <li key={n.id}><time dateTime={n.at}>{when(n.at)}</time> {n.message}</li>)}</ol>
+      )}
+    </details>
   );
 }

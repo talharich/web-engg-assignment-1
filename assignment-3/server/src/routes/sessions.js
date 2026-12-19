@@ -4,7 +4,7 @@ import { Session, Registration, Room, TRACKS, addNotice } from '../models.js';
 import { HttpError, invalid } from '../errors.js';
 import { requireAuth, requireRole, canManage } from '../auth.js';
 import { validateSession, escapeRegex } from '../validation.js';
-import { assertNoClash, findSession, listSessions, toJSON } from '../scheduling.js';
+import { assertNoClash, findSession, listSessions, toJSON, seatLabel, takenSeats, fitSeats, mySeats } from '../scheduling.js';
 
 const router = Router();
 
@@ -54,7 +54,15 @@ router.get('/pending', requireRole('chair'), async (req, res) => {
 // GET /api/sessions/:id
 router.get('/:id', async (req, res) => {
   const s = await findSession(req.params.id, req.user);
-  res.json({ session: toJSON(s, req.user) });
+  res.json({ session: toJSON(s, req.user, s.taken, await mySeats(req.user, [s._id])) });
+});
+
+// GET /api/sessions/:id/seats  which seats are taken (no names), and the signed-in user's seat
+router.get('/:id/seats', async (req, res) => {
+  const s = await findSession(req.params.id, req.user);
+  const taken = await takenSeats(s._id);
+  const mine = (await mySeats(req.user, [s._id])).get(String(s._id)) ?? null;
+  res.json({ capacity: s.room.capacity, room: s.room.name, taken, mine });
 });
 
 // POST /api/sessions  organisers propose (pending review); the chair's own sessions are approved at once
@@ -88,6 +96,7 @@ router.put('/:id', requireAuth, async (req, res) => {
   const doc = await Session.findById(old._id);
   doc.set({ ...v, room: v.room._id, status, ...(status === 'pending' && { reviewNote: null }) });
   await doc.save();   // runs the schema validators on the whole document
+  if (String(old.room._id) !== String(v.room._id)) await fitSeats(old._id, v.room.capacity);
   if (old.status === 'approved') {
     const moved = String(old.room._id) !== String(v.room._id) || old.day !== v.day || old.start !== v.start || old.end !== v.end;
     await addNotice(moved
@@ -117,6 +126,7 @@ router.patch('/:id', requireAuth, async (req, res) => {
   if (old.taken > room.capacity) throw new HttpError(409, `${room.name} seats ${room.capacity} but ${old.taken} people are registered.`);
   await assertNoClash({ ...old, room, expected: old.taken }, old._id);
   await Session.updateOne({ _id: old._id }, { room: room._id });
+  await fitSeats(old._id, room.capacity);
   if (old.status === 'approved') {
     await addNotice(`"${old.title}" moved from ${old.room.name} to ${room.name}. ${old.taken} attendee(s) notified.`);
   }
@@ -173,8 +183,50 @@ router.post('/:id/registrations', requireAuth, async (req, res) => {
     throw new HttpError(409, `You are already booked into "${clash.title}" at ${clash.start} to ${clash.end}. Sessions cannot overlap.`);
   }
   if (s.taken >= s.room.capacity) throw new HttpError(409, `"${s.title}" is full (${s.room.capacity} seats).`);
-  await Registration.create({ session: s._id, user: req.user._id, name: req.user.name, email });
-  res.status(201).json({ message: `You are registered for "${s.title}".` });
+  const seat = await pickSeat(s, req.body?.seat);
+  try {
+    await Registration.create({ session: s._id, user: req.user._id, name: req.user.name, email, seat });
+  } catch (err) {
+    if (err?.code === 11000) throw new HttpError(409, 'Someone took that seat a moment ago. Pick another one.');
+    throw err;
+  }
+  const label = seatLabel(seat, s.room.capacity);
+  res.status(201).json({ seat, seatLabel: label, message: `You are booked into "${s.title}", seat ${label}.` });
+});
+
+/** Checks a requested seat, or picks the lowest free one when none was asked for. */
+async function pickSeat(s, requested, ownSeat) {
+  const taken = new Set((await takenSeats(s._id)).filter((n) => n !== ownSeat));
+  if (requested === undefined || requested === null) {
+    let n = 1;
+    while (taken.has(n)) n++;
+    return n;
+  }
+  const seat = Number(requested);
+  if (!Number.isInteger(seat) || seat < 1 || seat > s.room.capacity) {
+    throw invalid({ seat: `Pick a seat from 1 to ${s.room.capacity}.` });
+  }
+  if (taken.has(seat)) throw new HttpError(409, `Seat ${seatLabel(seat, s.room.capacity)} is taken. Pick another one.`);
+  return seat;
+}
+
+// PATCH /api/sessions/:id/registrations/me  { seat }  move to a different seat
+router.patch('/:id/registrations/me', requireAuth, async (req, res) => {
+  const s = await findSession(req.params.id, req.user, { allowHidden: false });
+  if (s.cancelled) throw new HttpError(409, `"${s.title}" has been cancelled.`);
+  const mine = await Registration.findOne({ session: s._id, email: req.user.email });
+  if (!mine) throw new HttpError(404, 'You are not registered for that session.');
+  if (req.body?.seat === undefined) throw invalid({ seat: 'Pick a seat.' });
+  const seat = await pickSeat(s, req.body.seat, mine.seat);
+  mine.seat = seat;
+  try {
+    await mine.save();
+  } catch (err) {
+    if (err?.code === 11000) throw new HttpError(409, 'Someone took that seat a moment ago. Pick another one.');
+    throw err;
+  }
+  const label = seatLabel(seat, s.room.capacity);
+  res.json({ seat, seatLabel: label, message: `You moved to seat ${label}.` });
 });
 
 // DELETE /api/sessions/:id/registrations/me  cancel my own registration
@@ -189,8 +241,12 @@ router.delete('/:id/registrations/me', requireAuth, async (req, res) => {
 router.get('/:id/registrations', requireAuth, async (req, res) => {
   const s = await findSession(req.params.id, req.user);
   assertCanManage(req.user, s);
-  const regs = await Registration.find({ session: s._id }).sort({ createdAt: 1 }).select('name email createdAt').lean();
-  res.json({ registrations: regs.map((r) => ({ name: r.name, email: r.email, registeredAt: r.createdAt })) });
+  const regs = await Registration.find({ session: s._id }).sort({ seat: 1, createdAt: 1 }).select('name email seat createdAt').lean();
+  res.json({
+    registrations: regs.map((r) => ({
+      name: r.name, email: r.email, seat: r.seat ? seatLabel(r.seat, s.room.capacity) : null, registeredAt: r.createdAt,
+    })),
+  });
 });
 
 export default router;

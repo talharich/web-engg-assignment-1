@@ -77,16 +77,21 @@ Each session in a response looks like this.
   "day": 1, "start": "16:00", "end": "17:00", "expected": 12,
   "status": "approved", "reviewNote": null, "cancelled": false,
   "owner": { "id": "...", "name": "Omar Farooq" },
-  "taken": 3, "full": false, "mine": true, "canManage": true, "registered": false }
+  "taken": 3, "full": false, "mine": true, "canManage": true,
+  "registered": true, "mySeat": 15, "mySeatLabel": "C3" }
 ```
 
 ## Registrations
 
 | Method | Path | Who | Success |
 |---|---|---|---|
-| POST | `/sessions/:id/registrations` | signed in | 201. Fails with 409 when cancelled, full, already booked, or overlapping another of your sessions |
+| POST | `/sessions/:id/registrations` | signed in | Body `{ seat }` is optional. 201 `{ seat, seatLabel, message }`. Without a seat the lowest free one is given. 409 when cancelled, full, already booked, overlapping another of your sessions, or the seat is taken. 422 for a seat outside the room |
+| PATCH | `/sessions/:id/registrations/me` | signed in | `{ seat }` moves you to another free seat. 200 `{ seat, seatLabel, message }` |
 | DELETE | `/sessions/:id/registrations/me` | signed in | 204, or 404 if you were not registered |
-| GET | `/sessions/:id/registrations` | owner, chair | 200 `{ registrations }` attendee list |
+| GET | `/sessions/:id/seats` | anyone | 200 `{ capacity, room, taken, mine }` seat numbers only, never names |
+| GET | `/sessions/:id/registrations` | owner, chair | 200 `{ registrations }` attendee list with seats |
+
+Seats are numbered from 1 at the front left. The label is the row letter and the seat in that row, for example `C4`. Rows hold 4 seats in rooms of up to 16, 6 in rooms of up to 30, and 12 in bigger rooms. Two people can never hold the same seat, because of a unique index on session and seat. When a session moves to a smaller room, anyone sitting past the last seat is given the lowest free seat.
 | GET | `/me/registrations` | signed in | 200 `{ sessions }` your personal schedule |
 
 ## Other
