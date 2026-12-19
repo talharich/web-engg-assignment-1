@@ -142,7 +142,7 @@ router.patch('/:id/review', requireRole('chair'), async (req, res) => {
     await Session.updateOne({ _id: s._id }, { status: 'rejected', reviewNote: note });
   }
   const updated = await findSession(s._id, req.user);
-  res.json({ session: toJSON(updated, req.user), message: `"${s.title}" ${decision === 'approve' ? 'approved' : 'rejected'}.` });
+  res.json({ session: toJSON(updated, req.user), message: decision === 'approve' ? `"${s.title}" approved and added to the programme.` : `"${s.title}" sent back to the organiser.` });
 });
 
 // DELETE /api/sessions/:id  removes the session and its registrations (owner or chair)
