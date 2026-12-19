@@ -1,4 +1,5 @@
 import { rosette } from '../guilloche.js';
+import { patternFor } from '../patterns.js';
 
 // Engraved ornaments shared by tickets, programme cards and the seat map.
 
@@ -25,4 +26,22 @@ export function Initial({ text }) {
 /** A thin rule with a diamond in the middle. */
 export function Rule({ className = '' }) {
   return <div className={`rule ${className}`} aria-hidden="true" />;
+}
+
+/** A swatch of the session's own pattern (see patterns.js). Decorative, so hidden from screen readers. */
+export function PatternSwatch({ seed, className = '' }) {
+  const p = patternFor(seed);
+  const { family: f } = p;
+  return (
+    <svg className={`swatch${p.solid ? ' solid' : ''} ${className}`} aria-hidden="true" focusable="false" preserveAspectRatio="none">
+      <title>{`${f.name}, ${f.region}`}</title>
+      <defs>
+        <pattern id={p.id} width={f.w} height={f.h} patternUnits="userSpaceOnUse" patternTransform={`rotate(${p.angle}) scale(${p.scale})`}>
+          {f.lines.map((d, i) => <path key={`l${i}`} className="sw-line" d={d} />)}
+          {f.fills.map((d, i) => <path key={`f${i}`} className="sw-fill" d={d} />)}
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${p.id})`} />
+    </svg>
+  );
 }

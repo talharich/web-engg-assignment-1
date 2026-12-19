@@ -4,6 +4,7 @@ import { useApi, DAY_NAME, duration } from '../hooks.js';
 import { toICS, toCSV, download, slug } from '../calendar.js';
 import { ManageActions } from '../components/SessionActions.jsx';
 import SeatMap from '../components/SeatMap.jsx';
+import { PatternSwatch } from '../components/Ornament.jsx';
 import { ErrorState, Loading, NotFound, SeatBar, Tag, TrackChip } from '../components/ui.jsx';
 
 /** One session in full: when and where, seats, registering, and the attendee list for its organiser. */
@@ -38,6 +39,7 @@ export default function SessionPage() {
 
       <div className="poster-grid">
         <div className="poster-when">
+          <PatternSwatch seed={s.id} className="poster-band" />
           <p className="poster-day">{DAY_NAME[s.day][1]}</p>
           <p className="poster-time">{s.start}<span>to {s.end}</span></p>
           <p className="poster-length">{duration(s.start, s.end)} in {s.room?.name}</p>
