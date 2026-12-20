@@ -9,6 +9,17 @@ function Corners() {
   return ['tl', 'tr', 'bl', 'br'].map((c) => <Carpet key={c} name="lachak" className={`corner ${c}`} />);
 }
 
+/** The panel beside the form: what the account is for, in a few lines. */
+function AuthAside({ title, points, foot }) {
+  return (
+    <aside className="auth-aside" aria-label="About accounts">
+      <h2>{title}</h2>
+      <ul>{points.map((p) => <li key={p}>{p}</li>)}</ul>
+      <p className="auth-foot">{foot}</p>
+    </aside>
+  );
+}
+
 function useForm(initial) {
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState({});
@@ -42,7 +53,8 @@ export function LoginPage() {
   if (user) return <Navigate to={from} replace />;
 
   return (
-    <div className="narrow">
+    <div className="auth">
+      <div className="auth-main">
       <PageHead title="Sign in" />
       <div className="auth-card">
         <Corners />
@@ -57,7 +69,12 @@ export function LoginPage() {
           <Alert message={f.message} />
         </form>
       </div>
-      <p className="hint">New here? <Link to="/signup">Create an attendee account</Link>. Organiser accounts are set up by the programme chair.</p>
+      <p className="hint">New here? <Link to="/signup">Create an attendee account</Link>.</p>
+      </div>
+      <AuthAside
+        title="One sign-in for the whole conference"
+        points={['Book a numbered seat in any session.', 'Your tickets, in the order you need them.', 'Changes to the sessions you booked, as they happen.']}
+        foot="Organisers and the programme chair sign in here too. Their accounts are set up by the chair." />
     </div>
   );
 }
@@ -70,7 +87,8 @@ export function SignupPage() {
   if (user) return <Navigate to="/" replace />;
 
   return (
-    <div className="narrow">
+    <div className="auth">
+      <div className="auth-main">
       <PageHead title="Create an account" intro="Attendee accounts can register for sessions and keep a personal schedule." />
       <div className="auth-card">
         <Corners />
@@ -89,6 +107,11 @@ export function SignupPage() {
         </form>
       </div>
       <p className="hint">Already registered? <Link to="/login">Sign in</Link>.</p>
+      </div>
+      <AuthAside
+        title="Free for everyone on campus"
+        points={['Pick your own seat, and move it later if you change your mind.', 'Two sessions at the same time cannot both be booked, so your day never clashes.', 'Add one session or your whole day to your calendar.']}
+        foot="Want to run a session? Ask the programme chair for an organiser account." />
     </div>
   );
 }

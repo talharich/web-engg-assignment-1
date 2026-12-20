@@ -35,22 +35,36 @@ export function MySessionsPage() {
         <Link className="button" to="/sessions/new">Propose a session</Link>
       </PageHead>
       <Guard state={state} empty={<Empty title="You have not proposed anything yet" action={<Link className="button" to="/sessions/new">Propose a session</Link>}>Pick a room and time on the timetable, or fill in the form.</Empty>}>
-        {(sessions) => groups.map(([title, match]) => {
-          const list = sessions.filter(match);
-          if (!list.length) return null;
-          return (
-            <section key={title} className="status-group" aria-label={title}>
-              <h2>{title} <span className="muted">{list.length}</span></h2>
-              <ul className="sessions">
-                {list.map((s) => (
-                  <SessionCard key={s.id} session={s} showStatus>
-                    <ManageActions session={s} rooms={meta.data?.rooms} onChanged={state.reload} />
-                  </SessionCard>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+        {(sessions) => (
+          <>
+            <ul className="status-tally">
+              {groups.map(([title, match], i) => {
+                const n = sessions.filter(match).length;
+                return (
+                  <li key={title} className={n ? '' : 'none'}>
+                    {n ? <a href={`#group-${i}`}><strong>{n}</strong>{title}</a> : <span><strong>0</strong>{title}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+            {groups.map(([title, match], i) => {
+              const list = sessions.filter(match);
+              if (!list.length) return null;
+              return (
+                <section key={title} id={`group-${i}`} className="status-group" aria-labelledby={`group-${i}-h`}>
+                  <h2 id={`group-${i}-h`}>{title} <span className="muted">{list.length}</span></h2>
+                  <ul className="sessions">
+                    {list.map((s) => (
+                      <SessionCard key={s.id} session={s} showStatus showDay>
+                        <ManageActions session={s} rooms={meta.data?.rooms} onChanged={state.reload} />
+                      </SessionCard>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </>
+        )}
       </Guard>
     </>
   );
@@ -124,7 +138,9 @@ export function ReviewPage() {
         {(sessions) => (
           <SessionList sessions={sessions} dayNames={DAY_NAME} renderCard={(s) => (
             <SessionCard key={s.id} session={s}>
-              <p className="proposed-by">Proposed by {s.owner?.name}</p>
+              <p className="proposed-by">
+                Expects {s.expected} in a room of {s.room?.capacity}{s.expected > s.room?.capacity ? ', which is more than it seats.' : '.'}
+              </p>
               <button type="button" className="small" disabled={busy === s.id} onClick={() => decide(s, 'approve')}>
                 {busy === s.id ? 'Saving...' : 'Approve'}
               </button>
