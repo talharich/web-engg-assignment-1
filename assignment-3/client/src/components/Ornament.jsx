@@ -28,6 +28,7 @@ const TILES = [
   { file: 'herati.svg', w: 132, h: 172 },
   { file: 'herati.svg', w: 86, h: 112 },
   { file: 'mina-khani.svg', w: 102, h: 102 },
+  { file: 'herati-edge.svg', w: 96, h: 93 },
   { file: 'islimi.svg', w: 236, h: 168 },
 ];
 
