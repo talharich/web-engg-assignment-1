@@ -21,7 +21,7 @@ export default function Board({ sessions, rooms, day, canPropose }) {
 
   return (
     <div className="board">
-      <div className="board-scroll" tabIndex={0} aria-label={`Room board for ${DAY_NAME[day][1]}`}>
+      <div className="board-scroll" tabIndex={0} aria-label={`Timetable for ${DAY_NAME[day][1]}`}>
         <div className="board-grid" style={{ '--rooms': rooms.length }}>
           <div className="board-corner" aria-hidden="true" />
           {rooms.map((r, i) => (

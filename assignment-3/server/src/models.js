@@ -36,6 +36,12 @@ const sessionSchema = new mongoose.Schema({
   status: { type: String, enum: STATUSES, default: 'pending' },
   reviewNote: { type: String, trim: true, maxlength: 200 },
   cancelled: { type: Boolean, default: false },
+  // Seats the organiser holds back for guests (speakers, judges, VIPs). Attendees cannot book them.
+  reserved: {
+    type: [{ type: Number, min: 1, max: 1000 }], default: [],
+    validate: { validator: (v) => new Set(v).size === v.length, message: 'A seat can only be held once.' },
+  },
+  reservedFor: { type: String, trim: true, maxlength: 60 },
   owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
 }, { timestamps: true });
 sessionSchema.index({ day: 1, room: 1, start: 1 });

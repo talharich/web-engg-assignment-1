@@ -56,11 +56,14 @@ export async function seedDatabase(password) {
 
   const sessions = [];
   for (const [title, speaker, track, room, day, start, end, expected, owner, guests, tag] of SESSIONS) {
+    // The keynote holds the middle of the front row (A5 to A8) for guest speakers
+    const held = tag === 'k' ? [5, 6, 7, 8] : [];
     const s = await Session.create({
       title, speaker, track, room: rooms[room]._id, day, start, end, expected, status: 'approved', owner: users[owner]._id,
+      reserved: held, reservedFor: held.length ? 'Guest speakers' : undefined,
     });
     sessions.push(s);
-    const seats = scatterSeats(rooms[room].capacity, guests, tag.charCodeAt(0), tag === 'a' ? [31] : []);
+    const seats = scatterSeats(rooms[room].capacity, guests, tag.charCodeAt(0), tag === 'a' ? [31] : held);
     await Registration.insertMany(seats.map((seat, i) => ({
       session: s._id, name: `Guest ${i + 1}`, email: `${tag}${i + 1}@campus.edu`, seat,
     })));

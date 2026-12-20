@@ -16,12 +16,6 @@ export function Rosette({ variant = 0, className = '' }) {
   );
 }
 
-/** A first letter set as an illuminated initial. The full text stays readable as one word. */
-export function Initial({ text }) {
-  const [first, ...rest] = text;
-  return <><span className="initial" aria-hidden="true">{first}</span><span aria-hidden="true">{rest.join('')}</span><span className="sr-only">{text}</span></>;
-}
-
 /** A thin rule with a diamond in the middle. */
 export function Rule({ className = '' }) {
   return <div className={`rule ${className}`} aria-hidden="true" />;

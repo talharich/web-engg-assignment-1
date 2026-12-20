@@ -87,6 +87,20 @@ describe('Normal operations', () => {
     assert.ok(!after.taken.includes(free[0]));
   });
 
+  it('lets an organiser hold seats for guests, which attendees then cannot book', async () => {
+    const omar = await signedIn('omar@campus.edu');
+    const plan = (await omar.get(`/api/sessions/${ids.cvClinic}/seats`).expect(200)).body;
+    const free = Array.from({ length: plan.capacity }, (_, i) => i + 1).filter((n) => !plan.taken.includes(n));
+    const held = await omar.put(`/api/sessions/${ids.cvClinic}/reserved`).send({ seats: free.slice(0, 2), note: 'Guest speakers' }).expect(200);
+    assert.equal(held.body.session.reserved, 2);
+    assert.deepEqual((await request(app).get(`/api/sessions/${ids.cvClinic}/seats`)).body.reserved, free.slice(0, 2));
+
+    const talha = await signedIn('talha.test@campus.edu');
+    await talha.post(`/api/sessions/${ids.cvClinic}/registrations`).send({ seat: free[0] }).expect(409);
+    const booked = await talha.post(`/api/sessions/${ids.cvClinic}/registrations`).expect(201);   // any free seat
+    assert.ok(!free.slice(0, 2).includes(booked.body.seat));
+  });
+
   it('sends an organiser proposal to review, and the chair approves it', async () => {
     const omar = await signedIn('omar@campus.edu');
     const created = await omar.post('/api/sessions').send(newSession()).expect(201);
@@ -172,6 +186,15 @@ describe('Unauthorized and invalid operations', () => {
     const { taken } = (await agent.get(`/api/sessions/${ids.keynote}/seats`).expect(200)).body;
     await agent.post(`/api/sessions/${ids.keynote}/registrations`).send({ seat: taken[0] }).expect(409);
     await agent.post(`/api/sessions/${ids.keynote}/registrations`).send({ seat: 999 }).expect(422);
+  });
+
+  it('refuses held-seat changes from an attendee, on a booked seat, or past the last seat (403, 409, 422)', async () => {
+    const demo = await signedIn('demo@campus.edu');
+    await demo.put(`/api/sessions/${ids.prompting}/reserved`).send({ seats: [1] }).expect(403);
+    const sana = await signedIn('sana@campus.edu');
+    const { taken } = (await sana.get(`/api/sessions/${ids.prompting}/seats`).expect(200)).body;
+    await sana.put(`/api/sessions/${ids.prompting}/reserved`).send({ seats: [taken[0]] }).expect(409);
+    await sana.put(`/api/sessions/${ids.prompting}/reserved`).send({ seats: [999] }).expect(422);
   });
 
   it('rejects a second account with the same email (409)', async () => {

@@ -100,8 +100,14 @@ export default function ProgrammePage() {
             <input id="search" type="search" placeholder="Search talks or speakers" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={60} />
           </div>
           <div className="view-switch" role="group" aria-label="View">
-            <button type="button" aria-pressed={view === 'order'} onClick={() => setView('order')}>Running order</button>
-            <button type="button" aria-pressed={view === 'board'} onClick={() => setView('board')}>Room board</button>
+            <button type="button" aria-pressed={view === 'order'} onClick={() => setView('order')}>
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 1v14M4 4h9M4 9h7" /><rect x="2.5" y="2.5" width="3" height="3" /><rect x="2.5" y="7.5" width="3" height="3" /></svg>
+              Timeline
+            </button>
+            <button type="button" aria-pressed={view === 'board'} onClick={() => setView('board')}>
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="13" height="13" /><path d="M1.5 5.5h13M6 1.5v13M10.5 1.5v13" /></svg>
+              Timetable
+            </button>
           </div>
         </div>
       </form>

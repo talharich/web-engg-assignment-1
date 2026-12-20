@@ -62,7 +62,34 @@ router.get('/:id/seats', async (req, res) => {
   const s = await findSession(req.params.id, req.user);
   const taken = await takenSeats(s._id);
   const mine = (await mySeats(req.user, [s._id])).get(String(s._id)) ?? null;
-  res.json({ capacity: s.room.capacity, room: s.room.name, taken, mine });
+  res.json({ capacity: s.room.capacity, room: s.room.name, taken, mine, reserved: s.reserved ?? [], reservedFor: s.reservedFor ?? null });
+});
+
+// PUT /api/sessions/:id/reserved  { seats: [numbers], note }  seats held for guests (owner or chair)
+// Sends the whole list each time; an empty list releases every held seat.
+router.put('/:id/reserved', requireAuth, async (req, res) => {
+  const s = await findSession(req.params.id, req.user);
+  assertCanManage(req.user, s);
+  if (s.cancelled) throw new HttpError(409, 'This session is cancelled.');
+  const { seats } = req.body ?? {};
+  const note = typeof req.body?.note === 'string' ? req.body.note.replace(/\s+/g, ' ').trim() : '';
+  if (!Array.isArray(seats) || seats.length > s.room.capacity) throw invalid({ seats: 'Send the held seats as a list of seat numbers.' });
+  const list = [...new Set(seats.map(Number))].sort((a, b) => a - b);
+  if (list.some((n) => !Number.isInteger(n) || n < 1 || n > s.room.capacity)) {
+    throw invalid({ seats: `Seats run from 1 to ${s.room.capacity} in ${s.room.name}.` });
+  }
+  if (note.length > 60) throw invalid({ note: 'Keep the note under 60 characters.' });
+  const taken = new Set(await takenSeats(s._id));
+  const booked = list.filter((n) => taken.has(n));
+  if (booked.length) {
+    throw new HttpError(409, `Seat ${booked.map((n) => seatLabel(n, s.room.capacity)).join(', ')} is already booked by an attendee.`);
+  }
+  await Session.updateOne({ _id: s._id }, { reserved: list, reservedFor: list.length ? note || null : null });
+  const updated = await findSession(s._id, req.user);
+  res.json({
+    session: toJSON(updated, req.user),
+    message: list.length ? `${list.length} seat${list.length === 1 ? '' : 's'} held${note ? ` for ${note}` : ' for guests'}.` : 'No seats are held now.',
+  });
 });
 
 // POST /api/sessions  organisers propose (pending review); the chair's own sessions are approved at once
@@ -182,7 +209,7 @@ router.post('/:id/registrations', requireAuth, async (req, res) => {
   if (clash) {
     throw new HttpError(409, `You are already booked into "${clash.title}" at ${clash.start} to ${clash.end}. Sessions cannot overlap.`);
   }
-  if (s.taken >= s.room.capacity) throw new HttpError(409, `"${s.title}" is full (${s.room.capacity} seats).`);
+  if (s.taken + (s.reserved?.length ?? 0) >= s.room.capacity) throw new HttpError(409, `"${s.title}" is full (${s.room.capacity} seats).`);
   const seat = await pickSeat(s, req.body?.seat);
   try {
     await Registration.create({ session: s._id, user: req.user._id, name: req.user.name, email, seat });
@@ -194,9 +221,10 @@ router.post('/:id/registrations', requireAuth, async (req, res) => {
   res.status(201).json({ seat, seatLabel: label, message: `You are booked into "${s.title}", seat ${label}.` });
 });
 
-/** Checks a requested seat, or picks the lowest free one when none was asked for. */
+/** Checks a requested seat, or picks the lowest free one when none was asked for. Held seats count as taken. */
 async function pickSeat(s, requested, ownSeat) {
-  const taken = new Set((await takenSeats(s._id)).filter((n) => n !== ownSeat));
+  const held = new Set(s.reserved ?? []);
+  const taken = new Set([...(await takenSeats(s._id)).filter((n) => n !== ownSeat), ...held]);
   if (requested === undefined || requested === null) {
     let n = 1;
     while (taken.has(n)) n++;
@@ -206,6 +234,7 @@ async function pickSeat(s, requested, ownSeat) {
   if (!Number.isInteger(seat) || seat < 1 || seat > s.room.capacity) {
     throw invalid({ seat: `Pick a seat from 1 to ${s.room.capacity}.` });
   }
+  if (held.has(seat)) throw new HttpError(409, `Seat ${seatLabel(seat, s.room.capacity)} is held for guests. Pick another one.`);
   if (taken.has(seat)) throw new HttpError(409, `Seat ${seatLabel(seat, s.room.capacity)} is taken. Pick another one.`);
   return seat;
 }

@@ -69,16 +69,24 @@ export async function takenSeats(sessionId) {
   return (await Registration.find({ session: sessionId, seat: { $type: 'number' } }).select('seat').lean()).map((r) => r.seat);
 }
 
-/** After a move to a smaller room, people sitting beyond the last seat get the lowest free seats. */
+/**
+ * After a move to a smaller room, people sitting beyond the last seat get the lowest free seats.
+ * Held seats past the last seat are dropped, and if the room is tight, attendees come before held seats.
+ */
 export async function fitSeats(sessionId, capacity) {
   const regs = await Registration.find({ session: sessionId }).sort({ seat: 1, createdAt: 1 }).lean();
-  const kept = new Set(regs.filter((r) => r.seat && r.seat <= capacity).map((r) => r.seat));
+  const session = await Session.findById(sessionId).select('reserved').lean();
+  const used = new Set(regs.filter((r) => r.seat && r.seat <= capacity).map((r) => r.seat));
+  const held = (session?.reserved ?? []).filter((n) => n <= capacity && !used.has(n));
+  const blocked = new Set([...used, ...held]);
   let next = 1;
   for (const r of regs.filter((x) => !x.seat || x.seat > capacity)) {
-    while (kept.has(next)) next++;
-    await Registration.updateOne({ _id: r._id }, { seat: next });
-    kept.add(next);
+    while (blocked.has(next)) next++;
+    const seat = next <= capacity ? next : held.pop();   // no free seat left: give up a held one
+    await Registration.updateOne({ _id: r._id }, { seat });
+    blocked.add(seat);
   }
+  if (session && held.length !== session.reserved.length) await Session.updateOne({ _id: sessionId }, { reserved: held });
 }
 
 /** Map of session id to the signed-in user's seat, for the sessions given. */
@@ -105,7 +113,9 @@ export function toJSON(s, user, taken = s.taken ?? 0, myRegs = new Map()) {
     cancelled: s.cancelled,
     owner: s.owner ? { id: String(s.owner._id), name: s.owner.name } : null,
     taken,
-    full: s.room ? taken >= s.room.capacity : false,
+    reserved: s.reserved?.length ?? 0,
+    reservedFor: s.reservedFor ?? null,
+    full: s.room ? taken + (s.reserved?.length ?? 0) >= s.room.capacity : false,
     mine: !!user && String(s.owner?._id) === String(user._id),
     canManage: canManage(user, s),
     registered: myRegs.has(String(s._id)),
