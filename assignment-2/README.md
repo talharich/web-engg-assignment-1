@@ -36,7 +36,7 @@ php database/seed.php
 ### Demo organiser accounts (sample data only)
 | Username | Password | Owns |
 |---|---|---|
-| `ayesha` | `Campus#2026` | Keynote, Prompting Responsibly, Secure Coding, Accessible Interfaces, Machine Learning |
+| `tmalik` | `Campus#2026` | Keynote, Prompting Responsibly, Secure Coding, Accessible Interfaces, Machine Learning |
 | `omar` | `Campus#2026` | CV Clinic, Internship Panel, Password Hygiene |
 
 Attendees register without an account.
