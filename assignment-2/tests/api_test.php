@@ -84,12 +84,12 @@ test('Change data without the security (CSRF) token is refused', 403, function (
     return [$s === 403, $s];
 });
 test('Sign in with a wrong password is refused', 401, function () {
-    [$s] = call('POST', 'api.php?r=login', ['username' => 'ayesha', 'password' => 'wrong']);
+    [$s] = call('POST', 'api.php?r=login', ['username' => 'tmalik', 'password' => 'wrong']);
     return [$s === 401, $s];
 });
-test('Sign in as organiser "ayesha"', 200, function () {
+test('Sign in as organiser "tmalik"', 200, function () {
     global $csrf;
-    [$s, $d] = call('POST', 'api.php?r=login', ['username' => 'ayesha', 'password' => 'Campus#2026']);
+    [$s, $d] = call('POST', 'api.php?r=login', ['username' => 'tmalik', 'password' => 'Campus#2026']);
     $csrf = $d['csrf'] ?? $csrf;   // the token changes after sign-in
     return [$s === 200, $s];
 });

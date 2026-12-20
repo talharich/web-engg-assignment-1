@@ -16,7 +16,7 @@ function seed_database(PDO $pdo): void
 
     // Demo organiser accounts (sample data only, not real credentials)
     $users = [
-        ['ayesha', 'Dr. Ayesha Khan', 'Campus#2026'],
+        ['tmalik', 'Talha Malik', 'Campus#2026'],
         ['omar',   'Omar Farooq',     'Campus#2026'],
     ];
     $addUser = $pdo->prepare('INSERT INTO users (username, display_name, password_hash) VALUES (?, ?, ?)');
