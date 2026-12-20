@@ -268,12 +268,9 @@ button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
 .stop-par { display: inline-block; margin-top: .5rem; font-size: .82rem; font-weight: 700; color: var(--rust); }
 .stop-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 1.25rem; padding: 0 0 2.5rem 1.6rem; }
 
-.scard { display: grid; grid-template-columns: 4.5rem 1fr; min-width: 0; background: var(--paper-2); border: 1px solid var(--line); }
-.scard-swatch { display: block; width: 100%; height: 100%; min-height: 100%; background: color-mix(in srgb, var(--track) 10%, var(--paper-2)); border-right: 1px solid var(--line); }
-.swatch .sw-line { fill: none; stroke: var(--track); stroke-width: 1.1; }
-.swatch .sw-fill { fill: var(--track); opacity: .45; }
-.swatch.solid .sw-fill { opacity: .85; }
-.swatch.solid .sw-line { stroke-width: 1.6; }
+.scard { display: grid; grid-template-columns: 5.5rem 1fr; min-width: 0; background: var(--paper-2); border: 1px solid var(--line); }
+.swatch { background-color: var(--paper-2); background-repeat: repeat; }
+.scard-swatch { width: 100%; height: 100%; min-height: 100%; border-right: 3px solid var(--track); }
 .scard-body { min-width: 0; padding: 1rem 1.25rem 1.15rem; }
 .scard-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; margin: 0; color: var(--muted); font-size: .86rem; }
 .scard h3 { margin-top: .55rem; font-size: 1.35rem; line-height: 1.2; }
@@ -435,7 +432,7 @@ button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
 .crumbs { margin-bottom: 1.25rem; color: var(--muted); font-size: .92rem; }
 .poster-grid { display: grid; gap: 1.5rem 3rem; padding-bottom: 2rem; }
 .poster-when { padding-top: .9rem; }
-.poster-band { display: block; width: 100%; height: 2.4rem; margin-bottom: 1rem; background: color-mix(in srgb, var(--track) 10%, var(--paper-2)); border: 1px solid var(--line); }
+.poster-band { width: 100%; height: 9rem; margin-bottom: 1rem; border: 1px solid var(--line); border-bottom: 3px solid var(--track); }
 .poster-day { margin: 0 0 .4rem; color: var(--muted); font-weight: 500; }
 .poster-time { margin: 0; font: 800 clamp(3.6rem, 9vw, 6.2rem)/.92 var(--serif); letter-spacing: -.03em; }
 .poster-time span { display: block; margin-top: .6rem; color: var(--muted); font: 500 1.05rem/1.2 var(--sans); letter-spacing: 0; }
@@ -546,7 +543,7 @@ dialog p { color: var(--muted); }
   .stop-clock { font-size: 1.45rem; }
   .stop-par { font-size: .72rem; }
   .stop-cards { grid-template-columns: 1fr; gap: 1rem; padding-left: 1rem; }
-  .scard { grid-template-columns: 2.6rem 1fr; }
+  .scard { grid-template-columns: 3rem 1fr; }
   .scard-body { padding: .9rem 1rem 1rem; }
   .break p { padding-left: 1rem; }
   /* Phone tickets keep their long shape: the stub becomes a tear-off strip along the bottom */
@@ -592,3 +589,29 @@ dialog p { color: var(--muted); }
 }
 
 .col-owner { margin: .4rem 0 0; color: var(--muted); font-size: .86rem; }
+
+/* Carpet pieces: line drawings of a medallion, a corner piece and a palmette (public/patterns) */
+.carpet { display: block; pointer-events: none; user-select: none; }
+.empty { position: relative; overflow: hidden; padding-right: 9rem; }
+.empty > :not(.empty-art) { position: relative; }
+.empty-art { position: absolute; right: -2.5rem; top: 50%; width: 11rem; transform: translateY(-50%); opacity: .55; }
+.auth-card { position: relative; padding: 3.25rem 2.25rem 3rem; }
+.auth-card .corner { position: absolute; width: 4.25rem; opacity: .8; }
+.auth-card .corner.tl { top: 6px; left: 6px; }
+.auth-card .corner.tr { top: 6px; right: 6px; transform: scaleX(-1); }
+.auth-card .corner.bl { bottom: 6px; left: 6px; transform: scaleY(-1); }
+.auth-card .corner.br { bottom: 6px; right: 6px; transform: scale(-1, -1); }
+.not-found { position: relative; }
+.nf-art { width: 11rem; margin-bottom: 1rem; }
+@media (max-width: 560px) {
+  .empty { padding-right: 1.5rem; }
+  .empty-art { display: none; }
+  .auth-card { padding: 3rem 1.25rem 2.75rem; }
+  .auth-card .corner { width: 3.25rem; }
+}
+.poster-grid { position: relative; }
+.poster-art { display: none; }
+@media (min-width: 1100px) {
+  .poster-art { display: block; position: absolute; top: -1.5rem; right: 0; width: 12.5rem; }
+  .poster-main { padding-right: 14rem; }
+}
