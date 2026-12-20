@@ -35,7 +35,7 @@ export default function SummaryPage() {
   const live = list.data.sessions.filter((s) => !s.cancelled);
 
   return (
-    <>
+    <div className="summary">
       <PageHead title="Summary" />
       <p className="lede">
         {plural(totals.sessions, 'session')} {totals.sessions === 1 ? 'is' : 'are'} running across {plural(totals.rooms, 'room')}, with {plural(totals.registrations, 'seat')} booked.
@@ -98,6 +98,6 @@ export default function SummaryPage() {
           ) : <p className="muted">No live sessions yet.</p>}
         </section>
       </div>
-    </>
+    </div>
   );
 }

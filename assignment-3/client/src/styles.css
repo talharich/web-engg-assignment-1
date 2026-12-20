@@ -41,6 +41,7 @@
 ::selection { background: var(--signal); color: var(--ink); }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--ink); font: 1rem/1.6 var(--sans); background: var(--paper); }
+#root { overflow-x: clip; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2270%22 viewBox=%220 0 40 70%22%3E%3Cpath d=%22M0.00%2C-23.33 L20.00%2C-11.67 L20.00%2C11.67 L0.00%2C23.33 L-20.00%2C11.67 L-20.00%2C-11.67Z M40.00%2C-23.33 L60.00%2C-11.67 L60.00%2C11.67 L40.00%2C23.33 L20.00%2C11.67 L20.00%2C-11.67Z M0.00%2C46.67 L20.00%2C58.33 L20.00%2C81.67 L0.00%2C93.33 L-20.00%2C81.67 L-20.00%2C58.33Z M40.00%2C46.67 L60.00%2C58.33 L60.00%2C81.67 L40.00%2C93.33 L20.00%2C81.67 L20.00%2C58.33Z M20.00%2C11.67 L40.00%2C23.33 L40.00%2C46.67 L20.00%2C58.33 L0.00%2C46.67 L0.00%2C23.33Z M20.00%2C-58.33 L40.00%2C-46.67 L40.00%2C-23.33 L20.00%2C-11.67 L0.00%2C-23.33 L0.00%2C-46.67Z M20.00%2C81.67 L40.00%2C93.33 L40.00%2C116.67 L20.00%2C128.33 L0.00%2C116.67 L0.00%2C93.33Z%22 fill=%22none%22 stroke=%22%232b2327%22 stroke-opacity=%22.1%22 stroke-width=%221%22/%3E%3C/svg%3E");
   -webkit-mask-image: linear-gradient(180deg, #000, rgba(0, 0, 0, .35)); mask-image: linear-gradient(180deg, #000, rgba(0, 0, 0, .35)); }
 h1, h2, h3 { font-family: var(--serif); font-weight: 800; line-height: 1.2; }
@@ -130,7 +131,7 @@ button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
 .page { flex: 1; width: 100%; max-width: var(--max); margin: 0 auto; padding: 2rem 1.25rem 4rem; }
 .page:focus { outline: none; }
 .narrow { max-width: 38rem; }
-.page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; margin-bottom: 1.75rem; padding-bottom: 1.1rem; }
+.page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; margin-bottom: 2.25rem; padding-bottom: 1.1rem; }
 .page-head .intro { max-width: 62ch; margin: .5rem 0 0; color: var(--muted); }
 .page-head-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .site-footer { padding: 1.5rem 1.25rem; color: var(--on-night-muted); background: var(--night); font-size: .9rem; text-align: center; }
@@ -214,7 +215,10 @@ button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
 .initial { float: left; display: grid; place-items: center; width: 3.1rem; height: 3.1rem; margin: .1rem .65rem .1rem 0; font: 800 2.4rem/1 var(--serif);
   color: var(--stock); background: var(--track); outline: 1.5px solid var(--track); outline-offset: 2.5px;
   box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--track) 70%, #000), inset 0 0 0 4px rgba(251, 246, 234, .5); }
-.page-head, .prog-head { border-bottom: 3px solid var(--ink); }
+.page-head, .prog-head { position: relative; border-bottom: 3px solid var(--ink); }
+/* Under the heavy rule runs a guard stripe, the narrow band that edges a carpet border */
+.page-head::after, .prog-head::after, .summary-block h2::before { content: ""; position: absolute; left: 0; right: 0; height: 10px; background: url("/patterns/guard.svg") 0 0 / 20px 10px repeat-x; opacity: .7; pointer-events: none; }
+.page-head::after, .prog-head::after { bottom: -14px; }
 
 /* ---------- Programme: head, day switch, sentence filters ---------- */
 .prog-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1.25rem 2rem; padding-bottom: 1.4rem; }
@@ -262,16 +266,18 @@ button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
 /* ---------- Running order: time spine, modern cards, one pattern per session ---------- */
 .run { margin: 2rem 0 0; padding: 0; list-style: none; }
 .stop, .break { display: grid; grid-template-columns: 7.5rem 1fr; }
-.stop-time { position: relative; padding: 0 1.4rem 2.5rem 0; text-align: right; border-right: 2px solid var(--ink); }
-.stop-time::after { content: ""; position: absolute; top: .85rem; right: -7px; width: 12px; height: 12px; background: var(--ink); }
+.stop-time { position: relative; padding: 0 1.4rem 2.5rem 0; text-align: right; border-right: 2px solid var(--ink); box-shadow: 4px 0 0 -3px var(--edge); }
+.stop-time::after { content: ""; position: absolute; top: .85rem; right: -7px; width: 12px; height: 12px; background: var(--paper); border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 6px var(--rust); transform: rotate(45deg); }
 .stop-clock { display: block; font: 800 2.5rem/1 var(--serif); letter-spacing: -.03em; }
 .stop-par { display: inline-block; margin-top: .5rem; font-size: .82rem; font-weight: 700; color: var(--rust); }
 .stop-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 1.25rem; padding: 0 0 2.5rem 1.6rem; }
 
-.scard { display: grid; grid-template-columns: 5.5rem 1fr; min-width: 0; background: var(--paper-2); border: 1px solid var(--line); }
+.scard { display: grid; grid-template-columns: 4.75rem 1fr; min-width: 0; background: var(--paper-2); border: 1px solid var(--line); }
 .swatch { background-color: var(--paper-2); background-repeat: repeat; }
-.scard-swatch { width: 100%; height: 100%; min-height: 100%; border-right: 3px solid var(--track); }
-.scard-body { min-width: 0; padding: 1rem 1.25rem 1.15rem; }
+.scard-swatch { position: relative; width: 100%; height: 100%; min-height: 100%; opacity: .42; transition: opacity .25s; }
+.scard-swatch::after { content: ""; position: absolute; inset: 0; background: var(--track); mix-blend-mode: screen; }
+.scard:hover .scard-swatch, .scard:focus-within .scard-swatch { opacity: .9; }
+.scard-body { min-width: 0; padding: 1rem 1.25rem 1.15rem; border-left: 3px solid var(--track); }
 .scard-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; margin: 0; color: var(--muted); font-size: .86rem; }
 .scard h3 { margin-top: .55rem; font-size: 1.35rem; line-height: 1.2; }
 .scard h3 a { color: var(--ink); text-decoration: none; }
@@ -459,7 +465,8 @@ table.plain thead th { background: transparent; }
 /* ---------- Summary ---------- */
 .lede { max-width: 58ch; margin-bottom: 2.5rem; font-size: clamp(1.15rem, 2vw, 1.4rem); line-height: 1.55; }
 .summary-block { margin-bottom: 2.75rem; }
-.summary-block h2 { padding-top: .9rem; border-top: 3px solid var(--ink); }
+.summary-block h2 { position: relative; padding-top: 1.5rem; border-top: 3px solid var(--ink); }
+.summary-block h2::before { top: 4px; }
 .room-strips { display: grid; gap: 1.1rem; margin-top: 1rem; }
 .strip-scale { display: flex; justify-content: space-between; margin-left: calc(11rem + 6rem); margin-right: 3.5rem; color: var(--muted); font-size: .8rem; }
 .room-row { display: grid; grid-template-columns: 11rem 1fr; align-items: center; gap: .4rem 0; padding-bottom: 1rem; border-bottom: 1px solid var(--hair); }
@@ -484,7 +491,7 @@ table.plain thead th { background: transparent; }
 .fullest a:hover { text-decoration: underline; }
 
 /* ---------- Forms on their own page ---------- */
-.session-form, .auth-card { padding: 1.5rem; background: var(--paper-2); border: 1px solid var(--line); border-top: 4px solid var(--ink); }
+.session-form, .auth-card { padding: 1.5rem; background: var(--paper-2); border: 1px solid var(--line); }
 .auth-card form > button { width: 100%; margin-top: .3rem; }
 .form-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
 .narrow > .hint, .narrow > p { margin-top: 1rem; color: var(--muted); }
@@ -594,9 +601,9 @@ dialog p { color: var(--muted); }
 .carpet { display: block; pointer-events: none; user-select: none; }
 .empty { position: relative; overflow: hidden; padding-right: 9rem; }
 .empty > :not(.empty-art) { position: relative; }
-.empty-art { position: absolute; right: -2.5rem; top: 50%; width: 11rem; transform: translateY(-50%); opacity: .55; }
+.empty-art { position: absolute; right: -2.5rem; top: 50%; width: 11rem; transform: translateY(-50%); opacity: .3; }
 .auth-card { position: relative; padding: 3.25rem 2.25rem 3rem; }
-.auth-card .corner { position: absolute; width: 4.25rem; opacity: .8; }
+.auth-card .corner { position: absolute; width: 4.25rem; opacity: .6; }
 .auth-card .corner.tl { top: 6px; left: 6px; }
 .auth-card .corner.tr { top: 6px; right: 6px; transform: scaleX(-1); }
 .auth-card .corner.bl { bottom: 6px; left: 6px; transform: scaleY(-1); }
@@ -612,6 +619,23 @@ dialog p { color: var(--muted); }
 .poster-grid { position: relative; }
 .poster-art { display: none; }
 @media (min-width: 1100px) {
-  .poster-art { display: block; position: absolute; top: -1.5rem; right: 0; width: 12.5rem; }
+  .poster-art { display: block; position: absolute; top: -1.5rem; right: 0; width: 12.5rem; opacity: .45; }
   .poster-main { padding-right: 14rem; }
 }
+
+/* Masthead and footer: the carpet's outer border. Islimi vines sit under the hexagons, light on dark */
+.masthead, .site-footer { position: relative; isolation: isolate; }
+.masthead::before, .site-footer::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url("/patterns/islimi.svg") 0 0 / 236px 168px; filter: invert(1); mix-blend-mode: screen; opacity: .09; }
+.masthead::before { -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 85%); mask-image: linear-gradient(90deg, #000 30%, transparent 85%); }
+.site-footer::before { background-image: url("/patterns/mina-khani.svg"); background-size: 102px; opacity: .07; }
+.site-footer::after { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 10px; background: url("/patterns/guard-light.svg") 0 0 / 20px 10px repeat-x; opacity: .5; }
+.site-footer { padding-top: 2rem; }
+
+/* A faint medallion behind the top of the programme and summary, at the same strength as the hexagons */
+.programme, .summary { position: relative; }
+.programme::before, .summary::before { content: ""; position: absolute; z-index: -1; top: -2rem; right: -6rem; width: 30rem; height: 30rem; pointer-events: none;
+  background: url("/patterns/nain-medallion.svg") center / contain no-repeat; opacity: .1;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); }
+@media (max-width: 760px) { .programme::before, .summary::before { width: 18rem; height: 18rem; right: -7rem; top: -1rem; } }
+@media (prefers-reduced-motion: reduce) { .scard-swatch { transition: none; } }
