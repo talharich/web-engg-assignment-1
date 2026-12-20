@@ -637,5 +637,7 @@ dialog p { color: var(--muted); }
 .programme::before, .summary::before { content: ""; position: absolute; z-index: -1; top: -2rem; right: -6rem; width: 30rem; height: 30rem; pointer-events: none;
   background: url("/patterns/nain-medallion.svg") center / contain no-repeat; opacity: .1;
   -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); }
-@media (max-width: 760px) { .programme::before, .summary::before { width: 18rem; height: 18rem; right: -7rem; top: -1rem; } }
+@media (max-width: 760px) { .programme::before, .summary::before { display: none; } }
 @media (prefers-reduced-motion: reduce) { .scard-swatch { transition: none; } }
+/* On phones the header is small, so it keeps one pattern: the hexagons. The Islimi layer is for wide screens only */
+@media (max-width: 760px) { .masthead::before { display: none; } }
