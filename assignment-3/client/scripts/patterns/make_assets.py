@@ -72,6 +72,7 @@ t=ns4['toranj']().replace(BG,"")
 l=ns4['lachak']()
 l=l.replace(f'<path d="M0,0 L272,0 A272,272 0 0 1 0,272 Z" fill="{PAPER}"/>',"")
 save("lachak","0 0 280 280",l)
+save("nain-medallion","42 42 316 316",ns["med_tail"])
 save("shah-abbasi","40 70 320 290",ns4['shah_scroll']().replace(BG,""))
 
 # --- Islimi tile: period 2D x 2rowH ---

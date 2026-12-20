@@ -596,15 +596,7 @@ dialog p { color: var(--muted); }
 
 /* Carpet pieces: line drawings of a corner piece and a palmette (public/patterns) */
 .carpet { display: block; pointer-events: none; user-select: none; }
-.auth-card { position: relative; padding: 3.25rem 2.25rem 3rem; }
-.auth-card .corner { position: absolute; width: 4.25rem; opacity: .6; }
-.auth-card .corner.tl { top: 6px; left: 6px; }
-.auth-card .corner.tr { top: 6px; right: 6px; transform: scaleX(-1); }
-.auth-card .corner.bl { bottom: 6px; left: 6px; transform: scaleY(-1); }
-.auth-card .corner.br { bottom: 6px; right: 6px; transform: scale(-1, -1); }
 @media (max-width: 560px) {
-  .auth-card { padding: 3rem 1.25rem 2.75rem; }
-  .auth-card .corner { width: 3.25rem; }
 }
 
 /* Masthead and footer: the carpet's outer border. Islimi vines sit under the hexagons, light on dark */
@@ -687,9 +679,9 @@ dialog p { color: var(--muted); }
 /* ---------- Sign in and create account ---------- */
 .auth { display: grid; grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); gap: 3rem; align-items: stretch; max-width: 66rem; }
 .auth-main > .hint { margin-top: 1rem; color: var(--muted); }
-.auth-aside { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: center; padding: 3rem 2.75rem; color: var(--on-night); background: var(--night);
+.auth-aside { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-start; padding: 2.75rem 2.75rem 14rem; color: var(--on-night);
+  background: url("/patterns/hex-herati-dark.svg") right bottom / 100% auto no-repeat, var(--night);
   box-shadow: inset 0 0 0 8px var(--night), inset 0 0 0 9px rgba(244, 239, 236, .25); }
-.auth-aside::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("/patterns/islimi.svg") 0 0 / 236px 168px; filter: invert(1); mix-blend-mode: screen; opacity: .08; }
 .auth-aside h2 { max-width: 18ch; margin: 0 0 1.4rem; font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1.15; }
 .auth-aside ul { display: grid; gap: .9rem; margin: 0; padding: 0; list-style: none; }
 .auth-aside li { position: relative; max-width: 40ch; padding-left: 1.4rem; line-height: 1.5; }
@@ -699,7 +691,7 @@ dialog p { color: var(--muted); }
 @media (max-width: 900px) {
   .editor-grid, .auth { grid-template-columns: 1fr; gap: 1.75rem; }
   .form-preview { position: static; }
-  .auth-aside { padding: 2rem 1.5rem; }
+  .auth-aside { padding: 2rem 1.5rem 10rem; }
   .status-tally { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
@@ -711,3 +703,25 @@ dialog p { color: var(--muted); }
 }
 
 .time-day { display: block; margin-bottom: .3rem; color: var(--muted); font-size: .82rem; font-weight: 700; }
+
+/* Sign-in card: a band of Herati along the top instead of corner pieces */
+.auth-card { position: relative; padding: 3.6rem 2rem 2rem; }
+.auth-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2.1rem; background: url("/patterns/herati-edge.svg") 0 -10px / 72px 70px repeat-x;
+  border-bottom: 3px solid var(--ink); opacity: .85; }
+.auth-card::after { content: ""; position: absolute; left: 0; right: 0; top: calc(2.1rem + 5px); height: 10px; background: url("/patterns/guard.svg") 0 0 / 20px 10px repeat-x; opacity: .6; }
+@media (max-width: 560px) { .auth-card { padding: 3.4rem 1.25rem 1.5rem; } }
+
+/* 404: the text sits bottom left, the hex cluster above it */
+.not-found { position: relative; }
+.nf-art { width: 14rem; margin-bottom: 1.25rem; }
+
+/* Faint medallion behind the top of the programme and summary (wide screens only), and in empty states */
+.programme, .summary { position: relative; }
+.programme::before, .summary::before { content: ""; position: absolute; z-index: -1; top: -2rem; right: -6rem; width: 30rem; height: 30rem; pointer-events: none;
+  background: url("/patterns/nain-medallion.svg") center / contain no-repeat; opacity: .1;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); }
+@media (max-width: 760px) { .programme::before, .summary::before { display: none; } }
+.empty { position: relative; overflow: hidden; padding-right: 9rem; }
+.empty > :not(.empty-art) { position: relative; }
+.empty-art { position: absolute; right: -2.5rem; top: 50%; width: 11rem; transform: translateY(-50%); opacity: .3; }
+@media (max-width: 560px) { .empty { padding-right: 1.5rem; } .empty-art { display: none; } }
