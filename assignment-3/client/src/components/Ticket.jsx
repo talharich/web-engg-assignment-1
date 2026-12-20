@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { waveBand } from '../guilloche.js';
 import { DAY_SHORT, duration } from '../hooks.js';
 import { seatRow, seatNumber } from '../seats.js';
-import { Frame, Initial, Rosette } from './Ornament.jsx';
+import { Frame, Rosette } from './Ornament.jsx';
 
 /** A stable five-digit serial number for a booking, from the session id. */
 export const serial = (id) => String([...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100000, 7)).padStart(5, '0');
@@ -28,7 +28,7 @@ export default function Ticket({ session: s }) {
             <span className="ticket-no">No. {no}</span>
           </header>
 
-          <h2 className="ticket-title"><Link to={`/sessions/${s.id}`}><Initial text={s.title} /></Link></h2>
+          <h2 className="ticket-title"><Link to={`/sessions/${s.id}`}>{s.title}</Link></h2>
           <p className="ticket-with">with {s.speaker}</p>
 
           <dl className="ticket-grid">

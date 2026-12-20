@@ -4,7 +4,7 @@ import { useApi, DAY_NAME, duration } from '../hooks.js';
 import { toICS, toCSV, download, slug } from '../calendar.js';
 import { ManageActions } from '../components/SessionActions.jsx';
 import SeatMap from '../components/SeatMap.jsx';
-import { Carpet, PatternSwatch } from '../components/Ornament.jsx';
+import { PatternSwatch } from '../components/Ornament.jsx';
 import { ErrorState, Loading, NotFound, SeatBar, Tag, TrackChip } from '../components/ui.jsx';
 
 /** One session in full: when and where, seats, registering, and the attendee list for its organiser. */
@@ -38,7 +38,6 @@ export default function SessionPage() {
       <p className="crumbs"><Link to="/">Programme</Link> / {DAY_NAME[s.day][0]}</p>
 
       <div className="poster-grid">
-        <Carpet name="toranj" className="poster-art" />
         <div className="poster-when">
           <PatternSwatch seed={s.id} className="poster-band" />
           <p className="poster-day">{DAY_NAME[s.day][1]}</p>
@@ -62,6 +61,7 @@ export default function SessionPage() {
           {!s.cancelled && s.status === 'approved' && (
             <>
               <SeatBar taken={s.taken} capacity={s.room.capacity} large />
+              {s.reserved > 0 && <p className="held-line">{s.reserved} more held for {s.reservedFor ?? 'guests'}.</p>}
               <div className="actions">
                 {s.registered && <p className="booked-line">You are booked{s.mySeatLabel ? ` into seat ${s.mySeatLabel}` : ''}.</p>}
                 <button type="button" className="small quiet" onClick={() => download(`${slug(s.title)}.ics`, toICS([s]), 'text/calendar;charset=utf-8')}>

@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Carpet } from './Ornament.jsx';
 
 // Small shared building blocks.
 
@@ -33,7 +32,6 @@ export function Loading({ label = 'Loading...', rows = 3 }) {
 export function Empty({ title, children, action }) {
   return (
     <div className="empty">
-      <Carpet name="nain-medallion" className="empty-art" />
       {title && <p className="empty-title">{title}</p>}
       {children && <p>{children}</p>}
       {action}
@@ -86,7 +84,6 @@ export function PageHead({ title, intro, children }) {
 export function NotFound() {
   return (
     <div className="not-found">
-      <Carpet name="toranj" className="nf-art" />
       <p className="big-404" aria-hidden="true">404</p>
       <h1>No such page</h1>
       <p>The address may be mistyped, or the session was deleted.</p>

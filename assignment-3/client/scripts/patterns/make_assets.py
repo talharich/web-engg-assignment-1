@@ -69,11 +69,9 @@ _src=open("gen2.py").read(); _isl=_src[_src.index("def islimi2("):_src.index("pa
 _tj={}; exec("import math\n"+_isl.replace("rows=range(-1,int(400/rowH)+2)","rows=range(1,7)").replace("x=xo+D/2\n","x=xo+D/2\n        while x<110: x+=D; k+=1\n").replace("while x<520:","while x<400:").replace("range(int(xo)-10,520,3)","range(int(xo)-10,420,3)"),{**g,**_tj},_tj)
 ns4['islimi2']=_tj['islimi2']
 t=ns4['toranj']().replace(BG,"")
-save("toranj","70 -18 260 436",f'<defs><clipPath id="vb"><rect x="70" y="-18" width="260" height="436"/></clipPath></defs><g clip-path="url(#vb)">{t}</g>')
 l=ns4['lachak']()
 l=l.replace(f'<path d="M0,0 L272,0 A272,272 0 0 1 0,272 Z" fill="{PAPER}"/>',"")
 save("lachak","0 0 280 280",l)
-save("nain-medallion","42 42 316 316",ns['med_tail'])
 save("shah-abbasi","40 70 320 290",ns4['shah_scroll']().replace(BG,""))
 
 # --- Islimi tile: period 2D x 2rowH ---

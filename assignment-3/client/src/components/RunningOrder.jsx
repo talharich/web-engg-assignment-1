@@ -32,7 +32,7 @@ export default function RunningOrder({ sessions, renderActions, flashId }) {
             <span className="stop-clock">{item.start}</span>
             {item.group.length > 1 && <span className="stop-par">{item.group.length} at once</span>}
           </div>
-          <div className="stop-cards">
+          <div className="stop-cards" data-count={Math.min(item.group.length, 4)}>
             {item.group.map((s) => (
               <article key={s.id} data-track={s.track}
                 className={`scard${s.cancelled ? ' cancelled' : ''}${s.id === flashId ? ' flash' : ''}${s.registered ? ' booked' : ''}`}>
