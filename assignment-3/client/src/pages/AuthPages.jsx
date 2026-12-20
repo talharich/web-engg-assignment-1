@@ -3,6 +3,11 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { Alert, Field, PageHead } from '../components/ui.jsx';
 import { useToast } from '../components/Toast.jsx';
+import { Carpet } from '../components/Ornament.jsx';
+
+function Corners() {
+  return ['tl', 'tr', 'bl', 'br'].map((c) => <Carpet key={c} name="lachak" className={`corner ${c}`} />);
+}
 
 function useForm(initial) {
   const [values, setValues] = useState(initial);
@@ -40,6 +45,7 @@ export function LoginPage() {
     <div className="narrow">
       <PageHead title="Sign in" />
       <div className="auth-card">
+        <Corners />
         <form onSubmit={(e) => { e.preventDefault(); f.run(async () => { await login(f.values.email, f.values.password); navigate(from, { replace: true }); }); }}>
           <Field id="email" label="Email" error={f.errors.email}>
             <input {...f.bind('email')} type="email" required autoComplete="email" maxLength={120} />
@@ -67,6 +73,7 @@ export function SignupPage() {
     <div className="narrow">
       <PageHead title="Create an account" intro="Attendee accounts can register for sessions and keep a personal schedule." />
       <div className="auth-card">
+        <Corners />
         <form onSubmit={(e) => { e.preventDefault(); f.run(async () => { await signup(f.values); toast({ ok: true, text: 'Account created. You can now register for sessions.' }); navigate('/'); }); }}>
           <Field id="name" label="Full name" error={f.errors.name}>
             <input {...f.bind('name')} required minLength={3} maxLength={60} autoComplete="name" />
