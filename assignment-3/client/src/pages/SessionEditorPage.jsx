@@ -45,10 +45,11 @@ export default function SessionEditorPage() {
     : (is('chair') ? 'As programme chair, your session goes straight into the programme.' : 'The programme chair reviews your proposal before it appears in the programme.');
 
   return (
-    <div className="narrow">
+    <div className="editor">
       <PageHead title={id ? 'Edit session' : 'Propose a session'} intro={intro} />
       <SessionForm
-        rooms={meta.data.rooms} tracks={meta.data.tracks} initial={initial}
+        rooms={meta.data.rooms} tracks={meta.data.tracks} initial={initial} seed={id ?? 'new-session'}
+        afterNote={id ? null : is('chair') ? 'It goes straight into the programme.' : 'It appears once the programme chair approves it. You can follow it under My sessions.'}
         submitLabel={id ? 'Save changes' : is('chair') ? 'Add to programme' : 'Send for review'}
         busyLabel="Saving..." onSubmit={save} onCancel={() => navigate(-1)} />
     </div>

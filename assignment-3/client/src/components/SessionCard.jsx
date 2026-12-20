@@ -1,11 +1,15 @@
 import { Link } from 'react-router-dom';
 import { SeatBar, Tag, TrackChip } from './ui.jsx';
+import { PatternSwatch } from './Ornament.jsx';
+import { DAY_SHORT } from '../hooks.js';
 
 /** One session in a list. Buttons come in as children so every page reuses the same row. */
-export default function SessionCard({ session: s, flash, showStatus, children }) {
+export default function SessionCard({ session: s, flash, showStatus, showDay, children }) {
   return (
     <li className={`session${s.cancelled ? ' cancelled' : ''}${flash ? ' flash' : ''}`} data-track={s.track} data-id={s.id}>
+      <PatternSwatch seed={s.id} className="session-swatch" />
       <div className="time">
+        {showDay && <span className="time-day">{DAY_SHORT[s.day]}</span>}
         <span className="time-start">{s.start}</span>
         <span className="time-end">to {s.end}</span>
       </div>
@@ -25,7 +29,7 @@ export default function SessionCard({ session: s, flash, showStatus, children })
         {showStatus && s.status === 'rejected' && s.reviewNote && <p className="review-note">Chair&apos;s note. {s.reviewNote}</p>}
         {children && <div className="actions">{children}</div>}
       </div>
-      {!s.cancelled && s.room && <SeatBar taken={s.taken} capacity={s.room.capacity} />}
+      {!s.cancelled && s.status === 'approved' && s.room && <SeatBar taken={s.taken} capacity={s.room.capacity} />}
     </li>
   );
 }
