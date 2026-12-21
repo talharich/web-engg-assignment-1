@@ -3,7 +3,13 @@
 **CS344 Web Engineering, Assignment 1 (client-side web application)**
 Assigned idea: **#32, Campus Conference Scheduler**: session proposals, track/room capacity, schedule conflict detection, attendee registration and change notifications.
 
-**Live app:** https://talharich.github.io/web-engg-assignment-1/
+**Live app (Assignment 1):** https://talharich.github.io/web-engg-assignment-1/
+
+| Stage | Folder | Stack |
+|---|---|---|
+| Assignment 1 | this folder (root) | HTML, CSS, vanilla JavaScript |
+| Assignment 2 | [`assignment-2/`](assignment-2/) | PHP, PDO, SQLite, Fetch ([README](assignment-2/README.md)) |
+| Assignment 3 | [`assignment-3/`](assignment-3/) | React, Express, MongoDB ([README](assignment-3/README.md)) |
 
 ## Run it
 No build step and no dependencies.
