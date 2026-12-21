@@ -1,0 +1,2 @@
+# Apache/XAMPP: never serve these folders
+Require all denied

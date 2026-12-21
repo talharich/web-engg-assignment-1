@@ -1,0 +1,3 @@
+# Local database (created on first run)
+data/*.sqlite
+data/*.sqlite-*
