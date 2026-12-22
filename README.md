@@ -3,6 +3,11 @@
 CS344 Web Engineering, idea 32: session proposals, room capacity, clash detection, attendee registration and change notifications. The same app is built three times, once per assignment.
 
 **Live:** https://talharich.github.io/web-engg-assignment-1/ (links to all three)
+- Assignment 1: https://talharich.github.io/web-engg-assignment-1/assignment-1/
+- Assignment 2: https://assignment-2-production-35dd0d5b.up.railway.app/
+- Assignment 3: https://assignment-3-production-56b019ef.up.railway.app/
+
+The Railway apps sleep when nobody is using them, so the first visit after a quiet spell takes a few seconds.
 
 | Assignment | Folder | Stack | Hosted on |
 |---|---|---|---|
