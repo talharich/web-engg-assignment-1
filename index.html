@@ -1,114 +1,88 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Campus Conference Scheduler</title>
+  <title>Campus Conference Scheduler, CS344 Web Engineering</title>
+  <meta name="description" content="Three versions of a campus conference scheduler, built for CS344 Web Engineering.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <style>
+    :root { --paper: #ece6e2; --paper-2: #f7f3f0; --ink: #2b2327; --muted: #5d5358; --line: #cfc5c0; --night: #262223; --petrol: #1e5468; --signal: #ff5a00; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 400 1rem/1.6 "Zen Kaku Gothic New", system-ui, sans-serif; }
+    header { color: #f4efec; background: url("assignment-1/banner.svg") right center / cover no-repeat, var(--night); }
+    .wrap { max-width: 56rem; margin: 0 auto; padding: 0 1.25rem; }
+    header .wrap { padding-top: 3rem; padding-bottom: 2.75rem; }
+    h1 { margin: 0; font: 800 clamp(2rem, 6vw, 3.2rem)/1.05 "Shippori Mincho B1", Georgia, serif; letter-spacing: -.01em; }
+    header p { margin: .9rem 0 0; padding-left: .8rem; border-left: 3px solid var(--signal); color: #d8cfcc; }
+    main .wrap { padding-top: 2.5rem; padding-bottom: 3rem; }
+    ol { margin: 0; padding: 0; list-style: none; border-top: 3px solid var(--ink); }
+    li { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; gap: .25rem 1.25rem; align-items: center; padding: 1.4rem 0; border-bottom: 1px solid var(--line); }
+    .num { font: 800 2.2rem/1 "Shippori Mincho B1", Georgia, serif; }
+    h2 { margin: 0; font: 800 1.35rem/1.2 "Shippori Mincho B1", Georgia, serif; }
+    li p { margin: .2rem 0 0; color: var(--muted); }
+    .links { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
+    a { color: var(--petrol); }
+    .open { display: inline-block; padding: .55rem 1rem; color: #fff; font-weight: 700; text-decoration: none; background: var(--petrol); }
+    .open:hover { background: var(--ink); }
+    .pending { display: inline-block; padding: .5rem .9rem; color: var(--muted); font-weight: 700; border: 1px dashed var(--line); }
+    .src { display: inline-block; padding: .5rem .2rem; font-weight: 500; }
+    a:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+    footer .wrap { padding-bottom: 2.5rem; color: var(--muted); font-size: .9rem; }
+    @media (max-width: 600px) {
+      li { grid-template-columns: 2.4rem minmax(0, 1fr); }
+      .links { grid-column: 2; justify-content: flex-start; margin-top: .6rem; }
+    }
+  </style>
 </head>
 <body>
-  <a class="skip" href="#schedule">Skip to schedule</a>
-  <header class="site-header">
-    <h1>Campus Conference Scheduler</h1>
-    <p>Propose sessions, avoid room and speaker clashes, register for talks and see what changed.</p>
-    <p id="summary" class="summary"></p>
+  <header>
+    <div class="wrap">
+      <h1>Campus Conference Scheduler</h1>
+      <p>CS344 Web Engineering, idea 32. Talha Ameer Malik.</p>
+    </div>
   </header>
-
-  <main class="layout">
-    <section id="schedule" aria-labelledby="schedule-h">
-      <h2 id="schedule-h">Conference programme</h2>
-      <form id="filterForm" class="filters" role="search" aria-label="Filter sessions">
-        <div class="field">
-          <label for="search">Search title or speaker</label>
-          <input id="search" type="search" placeholder="e.g. security">
-        </div>
-        <div class="field">
-          <label for="trackFilter">Track</label>
-          <select id="trackFilter"><option value="">All tracks</option></select>
-        </div>
-        <div class="field">
-          <label for="dayFilter">Day</label>
-          <select id="dayFilter">
-            <option value="">Both days</option>
-            <option value="1">Thu 12 Nov (Day 1)</option>
-            <option value="2">Fri 13 Nov (Day 2)</option>
-          </select>
-        </div>
-      </form>
-      <p id="resultCount" class="count" aria-live="polite"></p>
-      <p id="scheduleMsg" class="msg" role="status" tabindex="-1"></p>
-      <div id="sessionList"></div>
-      <p id="emptyMsg" class="empty" hidden>No sessions match those filters. Clear the search or choose another track.</p>
-    </section>
-
-    <aside class="side" aria-label="Forms and updates">
-      <section aria-labelledby="propose-h" class="panel">
-        <h2 id="propose-h">Propose a session</h2>
-        <form id="proposeForm">
-          <div class="field"><label for="title">Session title</label>
-            <input id="title" name="title" required minlength="5" maxlength="80"></div>
-          <div class="field"><label for="speaker">Speaker</label>
-            <input id="speaker" name="speaker" required minlength="3" maxlength="50"></div>
-          <div class="row">
-            <div class="field"><label for="track">Track</label><select id="track" name="track" required></select></div>
-            <div class="field"><label for="room">Room</label><select id="room" name="room" required></select></div>
+  <main>
+    <div class="wrap">
+      <ol>
+        <li>
+          <span class="num">1</span>
+          <div>
+            <h2>Assignment 1</h2>
+            <p>Runs fully in the browser. HTML, CSS and plain JavaScript.</p>
           </div>
-          <div class="row">
-            <div class="field"><label for="day">Day</label>
-              <select id="day" name="day" required>
-                <option value="1">Thu 12 Nov</option><option value="2">Fri 13 Nov</option>
-              </select></div>
-            <div class="field"><label for="expected">Expected attendees</label>
-              <input id="expected" name="expected" type="number" min="1" max="500" required></div>
+          <div class="links">
+            <a class="open" href="assignment-1/">Open the app</a>
+            <a class="src" href="https://github.com/talharich/web-engg-assignment-1/tree/main/assignment-1">Code</a>
           </div>
-          <div class="row">
-            <div class="field"><label for="start">Start</label>
-              <select id="start" name="start" required></select></div>
-            <div class="field"><label for="end">End</label>
-              <select id="end" name="end" required></select></div>
+        </li>
+        <li>
+          <span class="num">2</span>
+          <div>
+            <h2>Assignment 2</h2>
+            <p>Adds a server and a database. PHP, SQLite and Fetch.</p>
           </div>
-          <button type="submit">Submit proposal</button>
-          <p id="proposeMsg" class="msg" role="status"></p>
-        </form>
-      </section>
-
-      <section aria-labelledby="reg-h" class="panel">
-        <h2 id="reg-h">Register to attend</h2>
-        <form id="registerForm">
-          <div class="field"><label for="name">Full name</label>
-            <input id="name" name="name" required minlength="3" autocomplete="name"></div>
-          <div class="field"><label for="email">Email</label>
-            <input id="email" name="email" type="email" required autocomplete="email"></div>
-          <div class="field"><label for="sessionSelect">Session</label>
-            <select id="sessionSelect" name="session" required></select></div>
-          <button type="submit">Register</button>
-          <p id="registerMsg" class="msg" role="status"></p>
-        </form>
-      </section>
-
-      <section aria-labelledby="notice-h" class="panel">
-        <h2 id="notice-h">Change notifications</h2>
-        <ul id="notices" class="notices" aria-live="polite"></ul>
-      </section>
-    </aside>
+          <div class="links">
+            <span class="pending">Going live soon</span>
+            <a class="src" href="https://github.com/talharich/web-engg-assignment-1/tree/main/assignment-2">Code</a>
+          </div>
+        </li>
+        <li>
+          <span class="num">3</span>
+          <div>
+            <h2>Assignment 3</h2>
+            <p>Rebuilt as a full stack app. React, Express and MongoDB.</p>
+          </div>
+          <div class="links">
+            <span class="pending">Going live soon</span>
+            <a class="src" href="https://github.com/talharich/web-engg-assignment-1/tree/main/assignment-3">Code</a>
+          </div>
+        </li>
+      </ol>
+    </div>
   </main>
-
-  <footer class="site-footer">CS344 Assignment 1, idea 32. Runs entirely in the browser; data resets on reload.</footer>
-
-  <dialog id="confirmDlg" aria-labelledby="confirm-h">
-    <form method="dialog">
-      <h2 id="confirm-h">Cancel this session?</h2>
-      <p id="confirmText"></p>
-      <div class="dlg-actions">
-        <button value="no" class="quiet" autofocus>Keep it</button>
-        <button value="yes" class="ghost">Cancel session</button>
-      </div>
-    </form>
-  </dialog>
-
-  <script src="app.js"></script>
+  <footer><div class="wrap">Source for all three: <a href="https://github.com/talharich/web-engg-assignment-1">github.com/talharich/web-engg-assignment-1</a></div></footer>
 </body>
 </html>
