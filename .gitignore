@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Local databases (Assignment 2 creates its SQLite file on first run)
+*.sqlite
+*.sqlite-journal
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Pattern preview sheets written by assignment-3/client/scripts/patterns
+assignment-3/client/scripts/patterns/sheet*
