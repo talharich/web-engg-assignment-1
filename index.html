@@ -25,6 +25,13 @@
     li p { margin: .2rem 0 0; color: var(--muted); }
     .links { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
     a { color: var(--petrol); }
+    .creds { margin-top: .7rem; font-size: .92rem; border-collapse: collapse; }
+    .creds caption { padding-bottom: .25rem; color: var(--ink); font-weight: 700; text-align: left; }
+    .creds th { padding: .15rem 1rem .15rem 0; color: var(--muted); font-weight: 500; text-align: left; vertical-align: top; white-space: nowrap; }
+    .creds td { padding: .15rem 0; }
+    code { padding: .05rem .3rem; font: 500 .88em/1.4 ui-monospace, Consolas, monospace; background: var(--paper-2); border: 1px solid var(--line); }
+    li { align-items: start; }
+    footer p { margin: 0 0 .4rem; }
     .open { display: inline-block; padding: .55rem 1rem; color: #fff; font-weight: 700; text-decoration: none; background: var(--petrol); }
     .open:hover { background: var(--ink); }
     .src { display: inline-block; padding: .5rem .2rem; font-weight: 500; }
@@ -51,6 +58,7 @@
           <div>
             <h2>Assignment 1</h2>
             <p>Runs fully in the browser. HTML, CSS and plain JavaScript.</p>
+            <p class="creds">No sign-in. Data resets when the page reloads.</p>
           </div>
           <div class="links">
             <a class="open" href="assignment-1/">Open the app</a>
@@ -62,6 +70,12 @@
           <div>
             <h2>Assignment 2</h2>
             <p>Adds a server and a database. PHP, SQLite and Fetch.</p>
+            <table class="creds">
+              <caption>Demo sign-in</caption>
+              <tr><th scope="row">Organisers</th><td><code>tmalik</code>, <code>omar</code></td></tr>
+              <tr><th scope="row">Password</th><td><code>Campus#2026</code></td></tr>
+              <tr><th scope="row">Attendees</th><td>register for a session without an account</td></tr>
+            </table>
           </div>
           <div class="links">
             <a class="open" href="https://assignment-2-production-35dd0d5b.up.railway.app/">Open the app</a>
@@ -73,6 +87,13 @@
           <div>
             <h2>Assignment 3</h2>
             <p>Rebuilt as a full stack app. React, Express and MongoDB.</p>
+            <table class="creds">
+              <caption>Demo sign-in</caption>
+              <tr><th scope="row">Programme chair</th><td><code>chair@campus.edu</code></td></tr>
+              <tr><th scope="row">Organisers</th><td><code>omar@campus.edu</code>, <code>sana@campus.edu</code></td></tr>
+              <tr><th scope="row">Attendee</th><td><code>demo@campus.edu</code>, or create your own account</td></tr>
+              <tr><th scope="row">Password</th><td><code>campus-demo-2026</code> for all four</td></tr>
+            </table>
           </div>
           <div class="links">
             <a class="open" href="https://assignment-3-production-56b019ef.up.railway.app/">Open the app</a>
@@ -82,6 +103,6 @@
       </ol>
     </div>
   </main>
-  <footer><div class="wrap">Source for all three: <a href="https://github.com/talharich/web-engg-assignment-1">github.com/talharich/web-engg-assignment-1</a></div></footer>
+  <footer><div class="wrap"><p>Assignments 2 and 3 run on Railway and sleep when nobody is using them, so the first visit can take a few seconds.</p>Source for all three: <a href="https://github.com/talharich/web-engg-assignment-1">github.com/talharich/web-engg-assignment-1</a></div></footer>
 </body>
 </html>
