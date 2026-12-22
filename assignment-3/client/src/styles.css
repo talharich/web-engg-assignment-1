@@ -130,7 +130,6 @@ button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
 /* ---------- Page frame ---------- */
 .page { flex: 1; width: 100%; max-width: var(--max); margin: 0 auto; padding: 2rem 1.25rem 4rem; }
 .page:focus { outline: none; }
-.narrow { max-width: 38rem; }
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; margin-bottom: 2.25rem; padding-bottom: 1.1rem; }
 .page-head .intro { max-width: 62ch; margin: .5rem 0 0; color: var(--muted); }
 .page-head-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
@@ -491,7 +490,6 @@ table.plain thead th { background: transparent; }
 .session-form, .auth-card { padding: 1.5rem; background: var(--paper-2); border: 1px solid var(--line); }
 .auth-card form > button { width: 100%; margin-top: .3rem; }
 .form-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
-.narrow > .hint, .narrow > p { margin-top: 1rem; color: var(--muted); }
 
 /* ---------- Dialog ---------- */
 dialog { width: min(30rem, calc(100vw - 2rem)); padding: 1.5rem; color: var(--ink); background: var(--paper-2); border: 1px solid var(--ink); border-top: 6px solid var(--signal); box-shadow: 8px 8px 0 var(--ink); }

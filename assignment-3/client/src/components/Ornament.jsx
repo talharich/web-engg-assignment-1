@@ -16,12 +16,7 @@ export function Rosette({ variant = 0, className = '' }) {
   );
 }
 
-/** A thin rule with a diamond in the middle. */
-export function Rule({ className = '' }) {
-  return <div className={`rule ${className}`} aria-hidden="true" />;
-}
-
-// Line drawings traced from Persian carpets (Herati, Mina Khani, Islimi). Each is one repeat of the pattern,
+// Line drawings of Persian carpet patterns (Herati, Mina Khani, Islimi). Each tile is one repeat of the pattern,
 // so it tiles without seams. They live in public/patterns and were drawn by a script, not copied from photos.
 const BASE = `${import.meta.env.BASE_URL}patterns/`;
 const TILES = [
@@ -55,7 +50,7 @@ export function PatternSwatch({ seed, className = '' }) {
   return <div className={`swatch ${className}`} style={style} aria-hidden="true" />;
 }
 
-/** One of the single carpet pieces (medallion, corner, palmette) as a decorative image. */
+/** One of the single carpet pieces (the medallion, the Herati hexagons) as a decorative image. */
 export function Carpet({ name, className = '' }) {
   return <img className={`carpet ${className}`} src={`${BASE}${name}.svg`} alt="" aria-hidden="true" decoding="async" loading="lazy" />;
 }
